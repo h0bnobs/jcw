@@ -11,7 +11,9 @@ uses, which returns a canonical title, a year and an IMDb id. Jellyfin resolves
 an ``[imdbid-ttN]`` folder tag as reliably as ``[tmdbid-N]``, so a new show is
 filed correctly with no API key at all. When a TMDB API key is configured, the
 IMDb id is upgraded to a TMDB id so new folders match the existing
-``Title (Year) [tmdbid-N]`` convention already used across the library.
+``Title (Year) [tmdbid-N]`` convention already used across the library. The
+key is also used to break ties when a yearless release matches several
+exact-title series and one of them is clearly more popular.
 
 Everything here is best-effort: any lookup failure or an un-confident match
 returns ``None`` so the organizer falls back to its existing "leave for review"
@@ -28,7 +30,14 @@ import requests
 from src.catalogue import catalogue
 
 _TMDB_FIND_URL = "https://api.themoviedb.org/3/find/{imdb_id}"
+_TMDB_SEARCH_URL = "https://api.themoviedb.org/3/search/tv"
 _DEFAULT_TIMEOUT = (3, 8)
+
+# A yearless release that matches several exact show titles is only filed when
+# TMDB's popularity ranking has a clear winner. Otherwise the organizer keeps
+# its conservative "leave for review" behaviour.
+_DISAMBIGUATION_MIN_RATIO = 3.0
+_DISAMBIGUATION_MIN_VOTES = 10
 
 
 def _normalize(title: str) -> str:
@@ -96,14 +105,75 @@ def _tmdb_id_for_imdb(imdb_id: str | None, api_key: str | None,
     return str(tmdb_id) if tmdb_id else None
 
 
+def _tmdb_search(title: str, api_key: str,
+                 timeout=_DEFAULT_TIMEOUT) -> list[dict]:
+    """Search TMDB TV shows, returning [] on any lookup failure."""
+    try:
+        response = requests.get(
+            _TMDB_SEARCH_URL,
+            params={"api_key": api_key, "query": title},
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        data = response.json()
+    except Exception:
+        return []
+    results = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(results, list):
+        return []
+    return [result for result in results if isinstance(result, dict)]
+
+
+def _disambiguate_by_tmdb(title: str, target: str,
+                          api_key: str | None) -> ShowIdentity | None:
+    """Pick a same-name show by TMDB popularity when no year is known.
+
+    Cinemeta has no popularity signal, so several exact-title series are
+    indistinguishable there. TMDB search is popularity-ranked; its top exact
+    match is only trusted when it is clearly ahead of the runner-up and has
+    enough votes to rule out a stub or duplicate entry. Anything less returns
+    ``None`` so the caller keeps the release for review.
+    """
+    if not api_key:
+        return None
+    matches: list[tuple[float, int, dict]] = []
+    for result in _tmdb_search(title, api_key):
+        if _normalize(str(result.get("name", ""))) != target:
+            continue
+        try:
+            popularity = float(result.get("popularity") or 0)
+        except (TypeError, ValueError):
+            popularity = 0.0
+        try:
+            votes = int(result.get("vote_count") or 0)
+        except (TypeError, ValueError):
+            votes = 0
+        matches.append((popularity, votes, result))
+    if not matches:
+        return None
+    matches.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    top_popularity, top_votes, top = matches[0]
+    if top_popularity <= 0 or top_votes < _DISAMBIGUATION_MIN_VOTES:
+        return None
+    if len(matches) > 1 and top_popularity < matches[1][0] * _DISAMBIGUATION_MIN_RATIO:
+        return None
+    tmdb_id = top.get("id")
+    if not tmdb_id:
+        return None
+    canonical = str(top.get("name") or title).strip()
+    return ShowIdentity(canonical, _release_year(top.get("first_air_date")), str(tmdb_id))
+
+
 def resolve_show(title: str, year: str | None = None,
                  tmdb_api_key: str | None = None) -> ShowIdentity | None:
     """Return a confident show identity for ``title``/``year``, or ``None``.
 
     Confidence is deliberately strict: the candidate's title must match exactly
     once punctuation and accents are stripped. When the release carries a year,
-    a candidate must share that (start) year; when it does not, the match must
-    be unambiguous. Anything less returns ``None`` so no folder is created.
+    a candidate must share that (start) year. When it does not, a single exact
+    candidate is used; multiple exact candidates are resolved only when a
+    configured TMDB key shows that one of them is clearly more popular.
+    Anything less returns ``None`` so no folder is created.
     """
     query = (title or "").strip()
     target = _normalize(query)
@@ -126,7 +196,7 @@ def resolve_show(title: str, year: str | None = None,
         chosen = year_matches[0]
     else:
         if len(exact) > 1:
-            return None
+            return _disambiguate_by_tmdb(query, target, tmdb_api_key)
         chosen = exact[0]
 
     imdb_id = chosen.get("id") or None
