@@ -56,6 +56,100 @@ class ResolveShowTests(unittest.TestCase):
         ]
         self.assertIsNone(resolve_show("The Office", None, None))
 
+    @patch("src.qbt.show_lookup._tmdb_search")
+    @patch("src.qbt.show_lookup.catalogue")
+    def test_ambiguous_match_without_key_does_not_call_tmdb(
+        self, mock_catalogue, mock_search,
+    ):
+        mock_catalogue.return_value = [
+            {"id": "tt1", "name": "Modern Family", "year": "2009-2020"},
+            {"id": "tt2", "name": "Modern Family", "year": "2014"},
+        ]
+        self.assertIsNone(resolve_show("Modern Family", None, None))
+        mock_search.assert_not_called()
+
+    @patch("src.qbt.show_lookup._tmdb_search")
+    @patch("src.qbt.show_lookup.catalogue")
+    def test_yearless_ambiguity_uses_dominant_tmdb_match(
+        self, mock_catalogue, mock_search,
+    ):
+        mock_catalogue.return_value = [
+            {"id": "tt1442437", "name": "Modern Family", "year": "2009-2020"},
+            {"id": "tt3649128", "name": "Modern Family", "year": "2014"},
+        ]
+        mock_search.return_value = [
+            {
+                "id": 102126, "name": "Modern Family",
+                "first_air_date": "2014-03-20",
+                "popularity": 2.2, "vote_count": 2,
+            },
+            {
+                "id": 1421, "name": "Modern Family",
+                "first_air_date": "2009-09-23",
+                "popularity": 335.3, "vote_count": 3676,
+            },
+        ]
+        identity = resolve_show("Modern Family", None, "APIKEY")
+        self.assertIsNotNone(identity)
+        self.assertEqual(identity.tmdb_id, "1421")
+        self.assertEqual(identity.year, "2009")
+        self.assertEqual(
+            identity.folder_name(), "Modern Family (2009) [tmdbid-1421]",
+        )
+
+    @patch("src.qbt.show_lookup._tmdb_search")
+    @patch("src.qbt.show_lookup.catalogue")
+    def test_yearless_ambiguity_with_close_popularity_returns_none(
+        self, mock_catalogue, mock_search,
+    ):
+        mock_catalogue.return_value = [
+            {"id": "tt1", "name": "Ghosts", "year": "2019-2023"},
+            {"id": "tt2", "name": "Ghosts", "year": "2021-"},
+        ]
+        mock_search.return_value = [
+            {"id": 1, "name": "Ghosts", "popularity": 50.0, "vote_count": 500},
+            {"id": 2, "name": "Ghosts", "popularity": 40.0, "vote_count": 400},
+        ]
+        self.assertIsNone(resolve_show("Ghosts", None, "APIKEY"))
+
+    @patch("src.qbt.show_lookup._tmdb_search")
+    @patch("src.qbt.show_lookup.catalogue")
+    def test_yearless_ambiguity_with_too_few_votes_returns_none(
+        self, mock_catalogue, mock_search,
+    ):
+        mock_catalogue.return_value = [
+            {"id": "tt1", "name": "Modern Family", "year": "2009-2020"},
+            {"id": "tt2", "name": "Modern Family", "year": "2014"},
+        ]
+        mock_search.return_value = [
+            {"id": 1, "name": "Modern Family", "popularity": 100.0, "vote_count": 2},
+            {"id": 2, "name": "Modern Family", "popularity": 1.0, "vote_count": 1},
+        ]
+        self.assertIsNone(resolve_show("Modern Family", None, "APIKEY"))
+
+    @patch("src.qbt.show_lookup._tmdb_search")
+    @patch("src.qbt.show_lookup.catalogue")
+    def test_yearless_ambiguity_ignores_non_exact_tmdb_titles(
+        self, mock_catalogue, mock_search,
+    ):
+        mock_catalogue.return_value = [
+            {"id": "tt1", "name": "Modern Family", "year": "2009-2020"},
+            {"id": "tt2", "name": "Modern Family", "year": "2014"},
+        ]
+        mock_search.return_value = [
+            {
+                "id": 1, "name": "The Modern Family",
+                "popularity": 500.0, "vote_count": 1000,
+            },
+            {
+                "id": 2, "name": "Modern Family",
+                "popularity": 10.0, "vote_count": 100,
+            },
+        ]
+        identity = resolve_show("Modern Family", None, "APIKEY")
+        self.assertIsNotNone(identity)
+        self.assertEqual(identity.tmdb_id, "2")
+
     @patch("src.qbt.show_lookup.catalogue")
     def test_year_disambiguates_between_same_name_shows(self, mock_catalogue):
         mock_catalogue.return_value = [

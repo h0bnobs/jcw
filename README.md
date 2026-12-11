@@ -27,6 +27,8 @@ episodes are placed in `Season 01/`, `Season 02/`, and so on.
 
 No TMDB API key is needed. JCW matches release names against those existing
 folders and leaves unknown or ambiguous episodes in qBittorrent for review.
+When a TMDB key is configured, a yearless release that matches several exact
+show titles is filed if one of them is clearly more popular.
 Movies and downloads that do not look like episodes keep their existing
 handling. The completion worker starts when JCW first receives a web request
 and then continues polling while JCW is running.
