@@ -2,18 +2,35 @@
 {% block title %}results for {{ query }}{% endblock %}
 
 {% block content %}
-<h1 class="page-title">{{ query }}</h1>
+<header class="page-heading results-heading">
+<div>
+    <h1 class="page-title">{{ query }}</h1>
+    <p class="page-subtitle">Page {{ page }} · <span id="result-count" role="status">{{ results|length }} results</span></p>
+</div>
 <form action="/search" method="get" class="search-row results-search">
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
     <input class="form-input" name="query" value="{{ query }}" aria-label="Search torrents" required>
     <button class="btn btn-primary" type="submit">Search</button>
 </form>
-<p class="page-subtitle">Page {{ page }} · <span id="result-count" role="status">{{ results|length }} results</span></p>
+</header>
 
-<div class="results-toolbar">
-    <label for="filter-input" class="form-label">Filter this page</label>
-    <input class="form-input" type="text" id="filter-input" placeholder="For example, S02E01…">
+{% if results %}
+<div class="results-toolbar" role="group" aria-label="Filter this page">
+    <input class="form-input" type="search" id="filter-input" aria-label="Filter this page" placeholder="Filter this page…">
+    <select class="form-input" id="resolution" aria-label="Resolution">
+        <option value="">All resolutions</option>
+    </select>
+    <label class="seed-filter"><input type="checkbox" id="seeded"> Has seeds</label>
+    <button type="button" class="btn" id="clear-filters" disabled>Clear filters</button>
+    <select class="form-input" id="sort-results" aria-label="Sort this page">
+        <option value="seeders">Most seeds</option>
+        <option value="leechers">Most peers</option>
+        <option value="small">Smallest first</option>
+        <option value="large">Largest first</option>
+    </select>
     <p id="filter-empty" hidden>No matching results on this page.</p>
 </div>
+{% endif %}
 
 <div class="table-wrap">
     <table class="results-table">
@@ -43,14 +60,14 @@
                     <span class="t-source source-{{ torrent.source|default('tpb')|lower }}">{{ torrent.source|default('TPB') }}</span>
                 </td>
                 <td class="col-seeds" data-label="Seeds">{{ torrent.seeders }}</td>
-                <td class="col-leech" data-label="Leech">{{ torrent.leechers }}</td>
+                <td class="col-leech" data-label="Peers">{{ torrent.leechers }}</td>
                 <td data-label="Size">{{ torrent.size }}</td>
                 <td data-label="From">{{ torrent.uploader }}</td>
                 <td class="col-action" data-label="">
                     <form action="/download-torrent" method="post" onclick="event.stopPropagation()">
                         <input type="hidden" name="magnet" value="{{ torrent.magnet }}">
                         <input type="hidden" name="name" value="{{ torrent.name }}">
-                        <button type="submit" class="btn btn-sm btn-primary">Download</button>
+                        <button type="submit" class="btn btn-sm">Download</button>
                     </form>
                 </td>
             </tr>
@@ -71,12 +88,12 @@
     <form action="/search" method="get">
         <input type="hidden" name="query" value="{{ query }}">
         <input type="hidden" name="page" value="{{ page - 1 }}">
-        <button type="submit" class="btn" {% if page <= 1 %}disabled{% endif %}>← Previous</button>
+        <button type="submit" class="btn" {% if page <= 1 %}disabled{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Previous</button>
     </form>
     <form action="/search" method="get">
         <input type="hidden" name="query" value="{{ query }}">
         <input type="hidden" name="page" value="{{ page + 1 }}">
-        <button type="submit" class="btn">Next →</button>
+        <button type="submit" class="btn">Next<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     </form>
 </div>
 
@@ -129,21 +146,73 @@
 
 {% block scripts %}
 <script>
-document.getElementById('filter-input').addEventListener('input', function() {
-    var term = this.value.toLowerCase();
-    var rows = document.querySelectorAll('.results-table tbody tr');
-    rows.forEach(function(row) {
-        var name = (row.dataset.name || '').toLowerCase();
-        row.style.display = name.indexOf(term) !== -1 ? '' : 'none';
+const toolbar = document.querySelector('.results-toolbar');
+if (toolbar) {
+    const input = document.getElementById('filter-input');
+    const resolution = document.getElementById('resolution');
+    const seeded = document.getElementById('seeded');
+    const clear = document.getElementById('clear-filters');
+    const rows = document.querySelectorAll('.results-table tbody tr');
+    const sort = document.getElementById('sort-results');
+    function sizeBytes(row) {
+        const match = row.dataset.size.match(/([\d.]+)\s*([kmgt]?)(i?)b/i);
+        if (!match) return null;
+        const power = 'kmgt'.indexOf(match[2].toLowerCase()) + 1;
+        return Number(match[1]) * (match[3] ? 1024 : 1000) ** (match[2] ? power : 0);
+    }
+    function sortRows() {
+        const body = document.querySelector('.results-table tbody');
+        const key = sort.value;
+        const ordered = [...rows].sort((a, b) => {
+            if (key === 'seeders' || key === 'leechers') return b.dataset[key] - a.dataset[key];
+            const x = sizeBytes(a), y = sizeBytes(b);
+            if (x === null || y === null) return (x === null) - (y === null);
+            return key === 'small' ? x - y : y - x;
+        });
+        body.append(...ordered);
+    }
+    sort.addEventListener('change', sortRows);
+    sortRows();
+    const sizes = new Set();
+    for (const row of rows) {
+        const match = row.dataset.name.toLowerCase().match(/(?:^|[^a-z0-9])(\d{3,4}p|4k)(?!\d)/);
+        if (!match) continue;
+        const size = match[1] === '4k' ? '2160p' : match[1];
+        row.dataset.resolution = size;
+        sizes.add(size);
+    }
+    for (const size of [...sizes].sort((a, b) => parseInt(b) - parseInt(a))) {
+        resolution.add(new Option(size === '2160p' ? '2160p / 4K' : size, size));
+    }
+    resolution.hidden = !sizes.size;
+
+    function filterRows() {
+        const term = input.value.trim().toLowerCase();
+        let count = 0;
+        for (const row of rows) {
+            const visible = row.dataset.name.toLowerCase().includes(term)
+                && (!resolution.value || row.dataset.resolution === resolution.value)
+                && (!seeded.checked || Number(row.dataset.seeders) > 0);
+            row.style.display = visible ? '' : 'none';
+            if (visible) count++;
+        }
+        clear.disabled = !input.value && !resolution.value && !seeded.checked;
+        document.getElementById('filter-empty').hidden = count > 0;
+        document.getElementById('result-count').textContent =
+            (clear.disabled ? '' : `${count} of `) + `${rows.length} results`;
+    }
+    toolbar.addEventListener('input', filterRows);
+    clear.addEventListener('click', () => {
+        input.value = resolution.value = '';
+        seeded.checked = false;
+        filterRows();
+        input.focus();
     });
-    document.getElementById('filter-empty').hidden = !rows.length || Array.from(rows).some(function(row) { return row.style.display !== 'none'; });
-    var count = Array.from(rows).filter(function(row) { return row.style.display !== 'none'; }).length;
-    document.getElementById('result-count').textContent = term ? count + ' of ' + rows.length + ' results' : rows.length + ' results';
-});
+    filterRows();
+}
 
 var previousFocus;
 function showDetail(row) {
-    document.querySelector('#modal-dl-form button').textContent = 'Download';
     previousFocus = document.activeElement;
     document.getElementById('modal-name').textContent = row.dataset.name;
     document.getElementById('modal-size').textContent = row.dataset.size;

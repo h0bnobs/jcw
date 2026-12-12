@@ -2,28 +2,63 @@
 {% block title %}Download History{% endblock %}
 
 {% block content %}
-<h1 class="page-title">History</h1>
-<p class="page-subtitle">Select a file to open it.</p>
+<header class="page-heading">
+    <h1 class="page-title">History</h1>
+    <p class="page-subtitle">Select a file to open it.</p>
+</header>
 
 {% if downloads %}
+<div class="history-list">
 {% for download in downloads %}
 <div class="history-item">
-    <div>
+    <div class="history-poster" data-name="{{ download.path.split('/')[-1] }}" aria-hidden="true">
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM7 4v16M17 4v16M4 9h3m10 0h3M4 15h3m10 0h3"/></svg>
+    </div>
+    <div class="history-info">
         <a class="file-name" href="{{ url_for('open_file', filename=download.path) }}">{{ download.path }}</a>
-        <div>{{ download.completed.strftime('%Y-%m-%d %H:%M') }} · Requested by {{ download.ip or 'Unknown' }}</div>
+        <div><time>{{ download.completed.strftime('%d %b %Y, %H:%M') }}</time><span>Requested by {{ download.ip or 'Unknown' }}</span></div>
     </div>
     <div class="file-actions">
         <form action="/delete-file" method="post" onsubmit="return confirm('Delete this file?')">
             <input type="hidden" name="filename" value="{{ download.path }}">
-            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            <button type="submit" class="btn btn-danger" title="Delete file" aria-label="Delete {{ download.path }}">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6"/></svg>
+            </button>
         </form>
     </div>
 </div>
 {% endfor %}
+</div>
 {% else %}
 <div class="empty-state">
     <h2>No downloaded files</h2>
     <a class="btn" href="/">Search</a>
 </div>
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const posters = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        posters.unobserve(entry.target);
+        loadPoster(entry.target);
+    }
+});
+async function loadPoster(slot) {
+    try {
+        const response = await fetch('/api/history-poster?' + new URLSearchParams({name: slot.dataset.name}));
+        const {poster} = await response.json();
+        if (!poster) return;
+        const image = new Image();
+        image.alt = '';
+        image.referrerPolicy = 'no-referrer';
+        image.onload = () => slot.replaceChildren(image);
+        image.src = poster;
+    } catch {
+        // Keep the video icon when metadata is unavailable.
+    }
+}
+document.querySelectorAll('.history-poster').forEach(slot => posters.observe(slot));
+</script>
 {% endblock %}

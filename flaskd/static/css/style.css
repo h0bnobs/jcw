@@ -224,19 +224,6 @@ a:hover { text-decoration: underline; }
     flex-wrap: wrap;
 }
 .dl-stats span { display: flex; align-items: center; gap: 4px; }
-.progress-bar {
-    height: 8px;
-    background: #e2e8f0;
-    border-radius: 4px;
-    overflow: hidden;
-    margin-bottom: 12px;
-}
-.progress-fill {
-    height: 100%;
-    background: #385f80;
-    border-radius: 4px;
-    transition: width 0.5s ease;
-}
 .download-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* State badge & hint shown on each download card */

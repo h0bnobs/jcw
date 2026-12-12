@@ -1,29 +1,200 @@
 {% extends "base.html" %}
 {% block title %}Catalogue — Ripley{% endblock %}
 {% block content %}
-<h1 class="page-title">Catalogue</h1>
-<form action="/" method="get" class="search-row results-search">
-    <input type="hidden" name="type" value="{{ kind }}">
-    <input class="form-input" name="q" value="{{ query }}" aria-label="Search catalogue" placeholder="{{ 'Search films' if kind == 'movie' else 'Search TV shows' }}" maxlength="200">
-    <button class="btn btn-primary">Search</button>
-</form>
+<div class="catalogue-bar">
 <nav class="catalogue-tabs" aria-label="Catalogue type">
-    <a href="{{ url_for('home', type='movie', q=query) }}" {% if kind == 'movie' %}aria-current="page"{% endif %}>Films</a>
-    <a href="{{ url_for('home', type='series', q=query) }}" {% if kind == 'series' %}aria-current="page"{% endif %}>TV shows</a>
+    <a href="{{ url_for('home', type='movie', q=query) }}" {% if kind == 'movie' %}aria-current="page"{% endif %}>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4M7 12h10"/></svg>Films
+    </a>
+    <a href="{{ url_for('home', type='series', q=query) }}" {% if kind == 'series' %}aria-current="page"{% endif %}>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/></svg>TV shows
+    </a>
 </nav>
-<div class="catalogue-heading"><h2>{{ 'Results' if query else 'Popular' }}</h2><span>Metadata: <a href="https://cinemeta.strem.io/" target="_blank" rel="noopener noreferrer">Cinemeta</a></span></div>
+<form action="/" method="get" class="search-row">
+    <input type="hidden" name="type" value="{{ kind }}">
+    <input class="form-input" type="search" name="q" value="{{ query }}" aria-label="Search catalogue" aria-keyshortcuts="/" placeholder="{{ 'Search films' if kind == 'movie' else 'Search TV shows' }}" maxlength="200">
+    <kbd aria-hidden="true">/</kbd>
+    <button type="submit" aria-label="Search"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+</form>
+</div>
+{% set features = (items|selectattr('background')|list)[:5] if not query else [] %}
+{% if features %}
+<section class="spotlight" aria-label="Featured titles">
+    <div class="feature-stack" aria-live="polite">
+    {% for item in features %}
+    <article class="feature" {% if not loop.first %}hidden{% endif %}>
+        <img class="backdrop" src="{{ item.background }}" alt="" referrerpolicy="no-referrer" {% if not loop.first %}loading="lazy"{% endif %} onerror="this.remove()">
+        <div class="feature-copy">
+            <h2>{{ item.name }}</h2>
+            <div class="feature-meta">
+                {% if item.rating %}<span class="rating">★ {{ item.rating }}</span>{% endif %}
+                {% if item.year %}<span>{{ item.year }}</span>{% endif %}
+                {% if item.genres %}<span>{{ item.genres[:2]|join(' · ') }}</span>{% endif %}
+            </div>
+            <p>{{ item.description }}</p>
+            <a class="btn btn-primary" href="{{ url_for('title_detail', kind=kind, identifier=item.id) }}">View details <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        </div>
+    </article>
+    {% endfor %}
+    </div>
+    {% if features|length > 1 %}
+    <div class="feature-controls">
+        <button class="rotation-toggle" aria-label="Pause spotlight" hidden><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+        <button aria-label="Previous featured title" data-step="-1"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <div class="filmstrip">
+            {% for item in features %}
+            <button class="frame" aria-label="Show {{ item.name }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+                {{ '%02d'|format(loop.index) }}
+                <img src="{{ item.background }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">
+            </button>
+            {% endfor %}
+        </div>
+        <button aria-label="Next featured title" data-step="1"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+{% include "_recent.html" %}
+<div class="catalogue-rows">
+{% for heading, titles in rows %}
+{% set wide = not query and heading in genres %}
+<section class="shelf{% if wide %} wide{% endif %}" aria-labelledby="row-{{ loop.index }}">
+<div class="catalogue-heading">
+    {% if loop.first %}<h1 id="row-1">{{ heading }}</h1>
+    {% else %}<h2 id="row-{{ loop.index }}">{{ heading }}</h2>{% endif %}
+    {% if loop.first and genres %}
+    <div class="genre-filter">
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 12h12M9 19h6"/></svg>
+    <select id="genre" class="form-input" aria-label="Filter by genre">
+        <option value="">All genres</option>
+        {% for genre in genres %}<option>{{ genre }}</option>{% endfor %}
+    </select>
+    </div>
+    {% endif %}
+    {% if not query and titles %}
+    <div class="shelf-controls" hidden>
+        <button type="button" aria-label="Previous: {{ heading }}" aria-controls="track-{{ loop.index }}" data-direction="-1"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <button type="button" aria-label="Next: {{ heading }}" aria-controls="track-{{ loop.index }}" data-direction="1"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    {% endif %}
+</div>
+{% if titles %}
+<div class="poster-grid{% if not query %} poster-track{% endif %}" id="track-{{ loop.index }}">
+{% for item in titles %}
+<a class="poster-card" data-genres='{{ item.genres|default([])|tojson }}' href="{{ url_for('title_detail', kind=kind, identifier=item.id) }}">
+    <div class="poster-art">
+        <span aria-hidden="true">{{ item.name }}</span>
+        {% if wide and item.background %}<img class="still" src="{{ item.background }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+        {% if item.poster %}<img class="cover" src="{{ item.poster }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+        {% if item.rating %}<small class="rating" aria-label="IMDb rating {{ item.rating }} out of 10">★ {{ item.rating }}</small>{% endif %}
+    </div>
+    <h3>{{ item.name }}</h3><p>{{ item.year }}{% if item.genres %} · {{ item.genres[0] }}{% endif %}</p>
+</a>
+{% endfor %}
+</div>
+{% endif %}
+</section>
+{% endfor %}
+</div>
 {% if error %}
 <div class="empty-state" role="status"><p>{{ error }}</p><a class="btn" href="{{ url_for('torrent_search') }}">Torrent search</a></div>
 {% elif not items %}
 <div class="empty-state"><h2>No titles found</h2><a class="btn" href="{{ url_for('torrent_search') }}">Torrent search</a></div>
 {% else %}
-<div class="poster-grid">
-{% for item in items %}
-<a class="poster-card" href="{{ url_for('title_detail', kind=kind, identifier=item.id) }}">
-    <div class="poster-art"><span aria-hidden="true">{{ item.name }}</span>{% if item.poster %}<img src="{{ item.poster }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</div>
-    <h3>{{ item.name }}</h3><p>{{ item.year }}</p>
-</a>
-{% endfor %}
-</div>
+<p class="catalogue-credit">Metadata by <a href="https://cinemeta.strem.io/" target="_blank" rel="noopener noreferrer">Cinemeta</a></p>
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const catalogueSearch = document.querySelector('.catalogue-bar input[type="search"]');
+document.addEventListener('keydown', event => {
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey ||
+        event.target.matches('input, textarea, select, [contenteditable]')) return;
+    event.preventDefault();
+    catalogueSearch.focus();
+    catalogueSearch.select();
+});
+const slides = document.querySelectorAll('.feature');
+if (slides.length > 1) {
+    const spotlight = document.querySelector('.spotlight');
+    const stack = spotlight.querySelector('.feature-stack');
+    const frames = [...spotlight.querySelectorAll('.frame')];
+    const toggle = spotlight.querySelector('.rotation-toggle');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let paused = motion.matches;
+    let currentSlide = 0;
+    let timer;
+
+    function schedule() {
+        clearTimeout(timer);
+        const playing = !paused && !document.hidden && !spotlight.hidden &&
+            !stack.matches(':focus-within, :has(a:hover)');
+        stack.setAttribute('aria-live', playing ? 'off' : 'polite');
+        if (playing) timer = setTimeout(() => showSlide(currentSlide + 1), 8000);
+    }
+    function showSlide(index) {
+        slides[currentSlide].hidden = true;
+        currentSlide = (index + slides.length) % slides.length;
+        slides[currentSlide].hidden = false;
+        frames.forEach((frame, index) => frame.setAttribute('aria-pressed', index === currentSlide));
+        schedule();
+    }
+    function setPaused(value) {
+        paused = value;
+        toggle.setAttribute('aria-label', paused ? 'Play spotlight' : 'Pause spotlight');
+        toggle.querySelector('path').setAttribute('d', paused ? 'M8 5v14l11-7z' : 'M9 6v12M15 6v12');
+        schedule();
+    }
+    frames.forEach((frame, index) => frame.addEventListener('click', () => showSlide(index)));
+    spotlight.querySelectorAll('[data-step]').forEach(button => {
+        button.addEventListener('click', () => showSlide(currentSlide + Number(button.dataset.step)));
+    });
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => setPaused(!paused));
+    motion.addEventListener('change', () => setPaused(motion.matches));
+    document.addEventListener('visibilitychange', schedule);
+    new MutationObserver(schedule).observe(spotlight, {attributeFilter: ['hidden']});
+    stack.addEventListener('focusin', schedule);
+    stack.addEventListener('focusout', schedule);
+    stack.querySelectorAll('a').forEach(link => {
+        link.addEventListener('mouseenter', schedule);
+        link.addEventListener('mouseleave', schedule);
+    });
+    setPaused(paused);
+}
+const rows = document.querySelector('.catalogue-rows');
+for (const track of rows.querySelectorAll('.poster-track')) {
+    const controls = track.parentElement.querySelector('.shelf-controls');
+    const [previous, next] = controls.children;
+    function updateControls() {
+        const end = track.scrollWidth - track.clientWidth;
+        controls.hidden = end <= 1;
+        previous.disabled = track.scrollLeft <= 1;
+        next.disabled = track.scrollLeft >= end - 1;
+    }
+    controls.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        const stride = track.children[1].offsetLeft - track.children[0].offsetLeft;
+        const gap = parseFloat(getComputedStyle(track).columnGap);
+        const visible = Math.max(1, Math.floor((track.clientWidth + gap + 1) / stride));
+        track.scrollBy({left: Number(button.dataset.direction) * visible * stride});
+    });
+    track.addEventListener('scroll', updateControls, {passive: true});
+    new ResizeObserver(updateControls).observe(track);
+}
+{% if genres %}
+const genre = document.getElementById('genre');
+function filterGenre() {
+    const spotlight = document.querySelector('.spotlight');
+    if (spotlight) spotlight.hidden = !!genre.value;
+    rows.classList.toggle('filtered', !!genre.value);
+    for (const card of document.querySelectorAll('.poster-card')) {
+        card.hidden = genre.value !== '' && !JSON.parse(card.dataset.genres).includes(genre.value);
+    }
+}
+genre.addEventListener('change', filterGenre);
+filterGenre();
+{% endif %}
+</script>
 {% endblock %}

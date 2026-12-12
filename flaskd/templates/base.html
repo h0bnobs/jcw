@@ -4,56 +4,102 @@
     <meta charset="utf-8">
     <title>{% block title %}Ripley{% endblock %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style media="(prefers-reduced-motion: no-preference)">
+        @view-transition { navigation: auto; }
+    </style>
+    <link rel="icon" type="image/png" sizes="96x96" href="/static/img/ripley-avatar.png">
+    <link rel="preload" href="/static/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script>
+    try {
+        document.documentElement.classList.toggle('compact', localStorage.getItem('ripley.sidebar') === 'compact');
+    } catch { /* Use the expanded sidebar when storage is disabled. */ }
+    </script>
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/utility.css">
     {% block head %}{% endblock %}
 </head>
 <body>
-<header class="topbar">
-    <a class="brand" href="/">
-        <img src="/static/img/ripley.png" alt="Logo" class="logo">
-        <span class="brand-name">Ripley</span>
-    </a>
-    <button class="menu-toggle" onclick="this.setAttribute('aria-expanded', document.querySelector('.nav').classList.toggle('open'))" aria-label="Menu" aria-expanded="false" aria-controls="navigation">
-        <span></span><span></span><span></span>
-    </button>
-    <nav class="nav" id="navigation" aria-label="Main navigation">
-        <a href="/" class="{{ 'active' if request.endpoint in ('home', 'title_detail') }}">Catalogue</a>
-        <a href="/torrent-search" class="{{ 'active' if request.endpoint in ('torrent_search', 'search') }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Torrent search</a>
-        <a href="/active-downloads" class="{{ 'active' if request.endpoint == 'active_downloads' }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Downloads<span id="download-count">{{ ' (' ~ download_count ~ ')' if download_count else '' }}</span></a>
-        <a href="/download-history" class="{{ 'active' if request.endpoint == 'download_history' }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-4v6l4 2"/></svg>History</a>
-        <a href="/advanced-settings" class="{{ 'active' if request.endpoint == 'advanced_settings' }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>Settings</a>
-        <a class="nav-external" href="http://{{ qbit_host }}:9000" target="_blank" rel="noopener noreferrer">qBittorrent <span aria-hidden="true">↗</span></a>
-    </nav>
-</header>
+{% include '_sidebar.html' %}
 
 <main class="wrap">
     {% block content %}{% endblock %}
 </main>
 
 <footer class="foot"></footer>
+<div id="queue-status" role="status" aria-atomic="true"></div>
 
 <script>
+const searchForm = document.querySelector('form[action="/search"] input[name="query"]:not([type="hidden"])')?.form;
+if (searchForm) {
+    const submit = searchForm.querySelector('button[type="submit"]');
+    const submitContents = [...submit.childNodes];
+    searchForm.addEventListener('submit', () => {
+        submit.disabled = true;
+        submit.textContent = 'Searching…';
+    });
+    window.addEventListener('pageshow', () => {
+        submit.disabled = false;
+        submit.replaceChildren(...submitContents);
+    });
+}
+{% if request.endpoint in ('home', 'torrent_search', 'search') %}
+function recentSearches() {
+    const kind = {{ kind|default('torrent')|tojson }};
+    const query = {{ query|default('')|tojson }}.trim();
+    const key = `ripley.recent.${kind}`;
+    let recent = JSON.parse(localStorage.getItem(key) || '[]');
+    if (query) {
+        recent = [query, ...recent.filter(q => q.toLowerCase() !== query.toLowerCase())].slice(0, 6);
+        localStorage.setItem(key, JSON.stringify(recent));
+    }
+    const bar = document.querySelector('.recent');
+    if (!bar || !recent.length) return;
+    const clear = bar.querySelector('button');
+    const links = bar.querySelector('.recent-links');
+    for (const term of recent) {
+        const link = document.createElement('a');
+        link.textContent = term;
+        link.title = term;
+        link.href = kind === 'torrent'
+            ? '/search?' + new URLSearchParams({query: term})
+            : '/?' + new URLSearchParams({type: kind, q: term});
+        links.append(link);
+    }
+    clear.onclick = () => {
+        localStorage.removeItem(key);
+        bar.hidden = true;
+    };
+    bar.hidden = false;
+}
+try { recentSearches(); } catch { /* Browser storage may be disabled. */ }
+{% endif %}
+const queueStatus = document.getElementById('queue-status');
+let statusTimer;
+function showQueueStatus(message, error = false) {
+    clearTimeout(statusTimer);
+    queueStatus.classList.toggle('queue-error', error);
+    queueStatus.textContent = message;
+    statusTimer = setTimeout(() => queueStatus.textContent = '', error ? 8000 : 3000);
+}
 document.querySelectorAll('form[action="/download-torrent"], form[action="/download-magnet"]').forEach(form => {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const button = form.querySelector('button');
         const data = new FormData(form);
         button.disabled = true;
+        button.textContent = 'Adding…';
         try {
             const response = await fetch(form.action, {method: 'POST', body: data});
             const result = await response.json();
             if (!result.ok) {
-                alert(result.message);
+                showQueueStatus(result.message || 'Could not add download.', true);
                 return;
             }
-            if (form.elements.magnet.value === data.get('magnet')) {
-                button.textContent = 'Added ✓';
-                setTimeout(() => button.textContent = 'Download', 1800);
-            }
+            showQueueStatus('Added to Downloads ✓');
         } catch {
-            alert('Could not confirm download. Check Downloads before retrying.');
+            showQueueStatus('Could not confirm download. Check Downloads before retrying.', true);
         } finally {
+            button.textContent = 'Download';
             button.disabled = false;
         }
     });
@@ -62,9 +108,20 @@ document.querySelectorAll('form[action="/download-torrent"], form[action="/downl
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 <script>
 const socket = window.io && io({auth: {downloads: {{ (request.endpoint == 'active_downloads')|tojson }}}});
-if (socket) socket.on('download_count', count => {
-    document.getElementById('download-count').textContent = count ? ` (${count})` : '';
-});
+if (socket) {
+    const statusLabel = document.getElementById('client-status');
+    const countBadge = document.getElementById('download-count');
+    socket.on('download_count', (count, speed) => {
+        countBadge.textContent = count || '';
+        statusLabel.dataset.state = speed == null ? 'offline' : speed > 0 ? 'transferring' : 'online';
+        statusLabel.textContent = speed == null ? 'Unavailable' : speed > 0 ? `↓ ${speed.toFixed(2)} MB/s` : 'Connected';
+    });
+    socket.on('disconnect', () => {
+        statusLabel.dataset.state = '';
+        statusLabel.textContent = 'Reconnecting…';
+        countBadge.textContent = '';
+    });
+}
 </script>
 {% block scripts %}{% endblock %}
 </body>

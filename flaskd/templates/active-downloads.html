@@ -2,8 +2,15 @@
 {% block title %}Active Downloads{% endblock %}
 
 {% block content %}
-<h1 class="page-title">Downloads</h1>
-<p class="page-subtitle" id="connection-status" role="status">Connecting…</p>
+<header class="page-heading downloads-heading">
+    <h1 class="page-title">Downloads</h1>
+    <p id="connection-status" role="status">Connecting…</p>
+</header>
+<div class="download-summary" hidden>
+    <div><span><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Total speed</span><strong id="total-speed"></strong></div>
+    <div><span><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Active</span><strong id="running-count"></strong></div>
+    <div><span><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Time left</span><strong id="total-eta"></strong></div>
+</div>
 <p id="action-error" class="notice notice-danger" role="alert" hidden></p>
 
 <div id="downloads-container">
@@ -86,6 +93,13 @@ var STATE_LABELS = {
 };
 
 socket.on('update_downloads', function(downloads) {
+    const active = downloads.filter(d => d.downloading);
+    const speed = active.reduce((sum, d) => sum + d.dlspeed, 0);
+    const known = active.length && active.every(d => d.eta > 0 && d.eta < 8640000);
+    document.querySelector('.download-summary').hidden = !downloads.length;
+    document.getElementById('total-speed').textContent = speed.toFixed(2) + ' MB/s';
+    document.getElementById('running-count').textContent = active.length;
+    document.getElementById('total-eta').textContent = known ? formatEta(Math.max(...active.map(d => d.eta))) : '—';
     var container = document.getElementById('downloads-container');
     if (!downloads || downloads.length === 0) {
         container.innerHTML = '<div class="empty-state"><h2>No active downloads</h2><a class="btn" href="/">Search</a></div>';
@@ -126,14 +140,14 @@ socket.on('update_downloads', function(downloads) {
         var stateBadge = '<span class="state-badge ' + stateInfo.tag + '">' + esc(stateInfo.label) + '</span>';
 
         card.innerHTML =
-            '<div class="dl-name">' + esc(d.name || d.content_path) + ' ' + stateBadge + '</div>' +
+            '<div class="dl-name"><span>' + esc(d.name || d.content_path) + '</span>' + stateBadge + '</div>' +
             '<div class="dl-stats">' +
                 '<span>' + d.dlspeed.toFixed(2) + ' MB/s</span>' +
                 '<span>Remaining: ' + formatEta(d.eta) + '</span>' +
                 peers +
                 '<span>' + d.progress + '%</span>' +
             '</div>' +
-            '<div class="progress-bar"><div class="progress-fill" style="width:' + d.progress + '%"></div></div>' +
+            '<progress class="transfer-progress" aria-label="Download progress" max="100" value="' + d.progress + '"></progress>' +
             hint +
             '<div class="download-actions">' +
                 toggleBtn +
