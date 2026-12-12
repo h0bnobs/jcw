@@ -2,11 +2,25 @@
 {% block title %}Ripley — Search{% endblock %}
 
 {% block content %}
+<div class="search-workspace">
 <section class="card search-primary">
-    <h1 class="page-title">Search</h1>
+    <figure class="search-art">
+        <picture>
+            <source media="(prefers-reduced-motion: no-preference)" srcset="https://yudho.manifold.xyz/tiles/db1a5f486193623b-m.gif">
+            <img src="https://yudho.manifold.xyz/tiles/db1a5f486193623b-s.webp" width="384" height="216" referrerpolicy="no-referrer" alt="A pixel figure facing a stream of stars" onerror="this.closest('figure').hidden = true">
+        </picture>
+        <figcaption>
+            <a href="https://yudho.manifold.xyz/#/piece/201" target="_blank" rel="noopener noreferrer">Formica · YUDHO ↗</a>
+            <button type="button" aria-label="Pause artwork">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+            </button>
+        </figcaption>
+    </figure>
+    <h1 class="page-title">Torrent search</h1>
     <form action="/search" method="get">
         <div class="search-row">
-            <input class="form-input" id="query" aria-label="Search torrents" type="text" name="query" placeholder="Title, year or episode…" required autofocus>
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <input class="form-input" id="query" aria-label="Search torrents" type="search" name="query" placeholder="Title, year or episode…" required autofocus>
             <button type="submit" class="btn btn-primary">Search</button>
         </div>
     </form>
@@ -18,7 +32,7 @@
 
 <div class="search-secondary">
 <section class="card magnet-panel">
-    <h2 class="card-title">Magnet link</h2>
+    <h2 class="card-title"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>Magnet link</h2>
     <form action="/download-magnet" method="post">
         <div class="search-row">
             <input class="form-input" aria-label="Magnet link" type="text" name="magnet" placeholder="magnet:?xt=urn:btih:…" required>
@@ -28,11 +42,34 @@
 </section>
 
 <section class="card location-panel">
-    <h2 class="card-title">Download location</h2>
+    <h2 class="card-title"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>Download location</h2>
     <form action="/set-download-dir" method="post" class="inline-form">
         <input class="form-input" aria-label="Download location" type="text" name="download_dir" value="{{ download_dir }}" required>
         <button type="submit" class="btn">Change</button>
     </form>
 </section>
 </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const source = document.querySelector('.search-art source');
+const toggle = document.querySelector('.search-art button');
+const motion = matchMedia(source.media);
+function updateArtwork() {
+    const playing = matchMedia(source.media).matches;
+    toggle.setAttribute('aria-label', playing ? 'Pause artwork' : 'Play artwork');
+    toggle.querySelector('path').setAttribute('d', playing ? 'M9 6v12M15 6v12' : 'M8 5v14l11-7z');
+}
+toggle.addEventListener('click', () => {
+    source.media = matchMedia(source.media).matches ? 'not all' : 'all';
+    updateArtwork();
+});
+motion.addEventListener('change', () => {
+    source.media = motion.media;
+    updateArtwork();
+});
+updateArtwork();
+</script>
 {% endblock %}

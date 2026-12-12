@@ -35,6 +35,18 @@
 <div id="queue-status" role="status" aria-atomic="true"></div>
 
 <script>
+const searchForm = document.querySelector('form[action="/search"] input[name="query"]:not([type="hidden"])')?.form;
+if (searchForm) {
+    const submit = searchForm.querySelector('button[type="submit"]');
+    searchForm.addEventListener('submit', () => {
+        submit.disabled = true;
+        submit.textContent = 'Searching…';
+    });
+    window.addEventListener('pageshow', () => {
+        submit.disabled = false;
+        submit.textContent = 'Search';
+    });
+}
 {% if request.endpoint in ('home', 'torrent_search', 'search') %}
 function recentSearches() {
     const kind = {{ kind|default('torrent')|tojson }};
