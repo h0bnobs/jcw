@@ -497,6 +497,7 @@ body:has(.quick-search[open]) { overflow: hidden; }
 @media (max-width: 880px) { .filmstrip { display: none; } }
 .feature-controls button { display: grid; place-items: center; background: #1118; backdrop-filter: blur(12px); border: 1px solid #ffffff38; color: white; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; }
 .feature-controls button:hover { background: #222; }
+.feature-controls button[hidden] { display: none; }
 .catalogue-heading { display: flex; align-items: center; gap: 12px; margin: 26px 0 12px; }
 .catalogue-heading :is(h1, h2) { margin-right: auto; font-size: 22px; font-weight: 570; letter-spacing: -.035em; }
 .spotlight:not([hidden]) + .recent[hidden] + .catalogue-rows .shelf:first-child .catalogue-heading { margin-top: 4px; }
@@ -634,6 +635,7 @@ body:has(.quick-search[open]) { overflow: hidden; }
     .feature h2 { max-width: 100%; }
     .feature-copy p { font-size: 13px; max-width: 100%; }
     .feature-controls { bottom: 30px; }
+    .feature-controls .rotation-toggle { width: 36px; height: 36px; }
     .feature-meta { gap: 8px; font-size: 12px; }
 }
 @media (max-width: 520px) {

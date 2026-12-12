@@ -40,6 +40,7 @@
     </div>
     {% if features|length > 1 %}
     <div class="feature-controls">
+        <button class="rotation-toggle" aria-label="Pause spotlight" hidden><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
         <button aria-label="Previous featured title" data-step="-1"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
         <div class="filmstrip">
             {% for item in features %}
@@ -115,18 +116,53 @@ document.addEventListener('keydown', event => {
     catalogueSearch.select();
 });
 const slides = document.querySelectorAll('.feature');
-const frames = [...document.querySelectorAll('.filmstrip .frame')];
-let currentSlide = 0;
-document.querySelectorAll('.feature-controls button').forEach(button => {
-    button.addEventListener('click', () => {
+if (slides.length > 1) {
+    const spotlight = document.querySelector('.spotlight');
+    const stack = spotlight.querySelector('.feature-stack');
+    const frames = [...spotlight.querySelectorAll('.frame')];
+    const toggle = spotlight.querySelector('.rotation-toggle');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let paused = motion.matches;
+    let currentSlide = 0;
+    let timer;
+
+    function schedule() {
+        clearTimeout(timer);
+        const playing = !paused && !document.hidden && !spotlight.hidden &&
+            !stack.matches(':focus-within, :has(a:hover)');
+        stack.setAttribute('aria-live', playing ? 'off' : 'polite');
+        if (playing) timer = setTimeout(() => showSlide(currentSlide + 1), 8000);
+    }
+    function showSlide(index) {
         slides[currentSlide].hidden = true;
-        currentSlide = button.dataset.step
-            ? (currentSlide + Number(button.dataset.step) + slides.length) % slides.length
-            : frames.indexOf(button);
+        currentSlide = (index + slides.length) % slides.length;
         slides[currentSlide].hidden = false;
         frames.forEach((frame, index) => frame.setAttribute('aria-pressed', index === currentSlide));
+        schedule();
+    }
+    function setPaused(value) {
+        paused = value;
+        toggle.setAttribute('aria-label', paused ? 'Play spotlight' : 'Pause spotlight');
+        toggle.querySelector('path').setAttribute('d', paused ? 'M8 5v14l11-7z' : 'M9 6v12M15 6v12');
+        schedule();
+    }
+    frames.forEach((frame, index) => frame.addEventListener('click', () => showSlide(index)));
+    spotlight.querySelectorAll('[data-step]').forEach(button => {
+        button.addEventListener('click', () => showSlide(currentSlide + Number(button.dataset.step)));
     });
-});
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => setPaused(!paused));
+    motion.addEventListener('change', () => setPaused(motion.matches));
+    document.addEventListener('visibilitychange', schedule);
+    new MutationObserver(schedule).observe(spotlight, {attributeFilter: ['hidden']});
+    stack.addEventListener('focusin', schedule);
+    stack.addEventListener('focusout', schedule);
+    stack.querySelectorAll('a').forEach(link => {
+        link.addEventListener('mouseenter', schedule);
+        link.addEventListener('mouseleave', schedule);
+    });
+    setPaused(paused);
+}
 const rows = document.querySelector('.catalogue-rows');
 for (const track of rows.querySelectorAll('.poster-track')) {
     const controls = track.parentElement.querySelector('.shelf-controls');
