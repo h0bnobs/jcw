@@ -39,7 +39,11 @@ def normalize(item):
     poster = item.get('poster', '')
     if not isinstance(poster, str) or urlsplit(poster).scheme != 'https':
         poster = ''
+    genres = item.get('genres') or item.get('genre') or []
+    rating = str(item.get('imdbRating') or '')
     return {
+        'genres': [g for g in genres if isinstance(g, str)] if isinstance(genres, list) else [],
+        'rating': rating if re.fullmatch(r'(?:\d|10)(?:\.\d)?', rating) else '',
         'id': item['id'], 'name': item['name'], 'poster': poster,
         'year': str(item.get('releaseInfo') or item.get('year') or ''),
         'description': str(item.get('description') or ''),
@@ -62,3 +66,26 @@ def details(kind, identifier):
     if kind not in ('movie', 'series') or not re.fullmatch(r'tt\d+', identifier):
         raise ValueError('Invalid title')
     return normalize(fetch(f'/meta/{kind}/{identifier}.json').get('meta'))
+
+
+def history_poster(filename):
+    """Match only the title and release year, never send a raw path to Cinemeta."""
+    text = re.sub(r'[._()[\]]+', ' ', filename.rsplit('.', 1)[0]).strip()
+    episode = re.search(r'\bS\d{1,2}(?:E\d+)+\b', text, re.I)
+    if episode:
+        text = text[:episode.start()]
+    year = re.search(r'(?<=\s)(?:19|20)\d{2}\b', text)
+    if year:
+        text = text[:year.start()]
+    elif not episode:
+        return ''
+    title = ' '.join(text.strip(' -').split())
+    if not title:
+        return ''
+    for item in catalogue('series' if episode else 'movie', title):
+        if re.sub(r'\W', '', item['name'].casefold()) != re.sub(r'\W', '', title.casefold()):
+            continue
+        if year and not episode and not item['year'].startswith(year[0]):
+            continue
+        return item['poster']
+    return ''

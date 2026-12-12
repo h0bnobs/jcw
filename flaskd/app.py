@@ -8,7 +8,7 @@ from threading import Event, Lock
 
 from flask import Flask, render_template, request, redirect, session, abort
 import requests
-from src.catalogue import catalogue, details
+from src.catalogue import catalogue, details, history_poster
 from flask_socketio import SocketIO, join_room
 
 from src.qbt.download_history import get_all_completed_downloads, record_request
@@ -30,9 +30,13 @@ app.add_template_filter(display_title)
 download_count = None
 
 
+def is_downloading(t):
+    return (t.get('state') in ('downloading', 'forcedDL', 'metaDL', 'forcedMetaDL')
+            and float(t.get('progress', 0)) < 1)
+
+
 def count_downloading(torrents):
-    return sum(t.get('state') in ('downloading', 'forcedDL', 'metaDL', 'forcedMetaDL')
-               and float(t.get('progress', 0)) < 1 for t in torrents)
+    return sum(map(is_downloading, torrents))
 
 
 @app.context_processor
@@ -60,7 +64,8 @@ def home():
     except (requests.RequestException, ValueError):
         items = []
         error = 'Catalogue unavailable. Try again later or use torrent search.'
-    return render_template('catalogue.html', items=items, kind=kind, query=query, error=error)
+    genres = sorted({genre for item in items for genre in item.get('genres', [])})
+    return render_template('catalogue.html', items=items, genres=genres, kind=kind, query=query, error=error)
 
 
 @app.route('/title/<kind>/<identifier>')
@@ -193,6 +198,7 @@ def _serialize_torrent(d: dict) -> dict:
     """
     return {
         'hash': d['hash'],
+        'downloading': is_downloading(d),
         'name': display_title(d.get('name', '')),
         'content_path': d.get('content_path', ''),
         'dlspeed': int(d.get('dlspeed', 0)) / 1000000,
@@ -277,6 +283,15 @@ def open_folder(foldername):
 def download_history():
     return render_template('download-history.html',
                            downloads=get_all_completed_downloads(app.config['DOWNLOAD_DIR']))
+
+
+@app.get('/api/history-poster')
+def poster_lookup():
+    filename = os.path.basename(request.args.get('name', ''))[:255]
+    try:
+        return {'poster': history_poster(filename)}
+    except (requests.RequestException, ValueError):
+        return {'poster': ''}
 
 
 @app.route('/delete-file', methods=['POST'])

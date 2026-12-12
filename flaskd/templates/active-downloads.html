@@ -4,6 +4,11 @@
 {% block content %}
 <h1 class="page-title">Downloads</h1>
 <p class="page-subtitle" id="connection-status" role="status">Connecting…</p>
+<div class="download-summary" hidden>
+    <div>Total speed<strong id="total-speed"></strong></div>
+    <div>Active downloads<strong id="running-count"></strong></div>
+    <div>Time left for active downloads<strong id="total-eta"></strong></div>
+</div>
 <p id="action-error" class="notice notice-danger" role="alert" hidden></p>
 
 <div id="downloads-container">
@@ -86,6 +91,13 @@ var STATE_LABELS = {
 };
 
 socket.on('update_downloads', function(downloads) {
+    const active = downloads.filter(d => d.downloading);
+    const speed = active.reduce((sum, d) => sum + d.dlspeed, 0);
+    const known = active.length && active.every(d => d.eta > 0 && d.eta < 8640000);
+    document.querySelector('.download-summary').hidden = !downloads.length;
+    document.getElementById('total-speed').textContent = speed.toFixed(2) + ' MB/s';
+    document.getElementById('running-count').textContent = active.length;
+    document.getElementById('total-eta').textContent = known ? formatEta(Math.max(...active.map(d => d.eta))) : '—';
     var container = document.getElementById('downloads-container');
     if (!downloads || downloads.length === 0) {
         container.innerHTML = '<div class="empty-state"><h2>No active downloads</h2><a class="btn" href="/">Search</a></div>';

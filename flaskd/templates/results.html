@@ -18,6 +18,12 @@
     </select>
     <label class="seed-filter"><input type="checkbox" id="seeded"> Has seeds</label>
     <button type="button" class="btn" id="clear-filters" disabled>Clear filters</button>
+    <select class="form-input" id="sort-results" aria-label="Sort this page">
+        <option value="seeders">Most seeds</option>
+        <option value="leechers">Most peers</option>
+        <option value="small">Smallest first</option>
+        <option value="large">Largest first</option>
+    </select>
     <p id="filter-empty" hidden>No matching results on this page.</p>
 </div>
 {% endif %}
@@ -143,6 +149,26 @@ if (toolbar) {
     const seeded = document.getElementById('seeded');
     const clear = document.getElementById('clear-filters');
     const rows = document.querySelectorAll('.results-table tbody tr');
+    const sort = document.getElementById('sort-results');
+    function sizeBytes(row) {
+        const match = row.dataset.size.match(/([\d.]+)\s*([kmgt]?)(i?)b/i);
+        if (!match) return null;
+        const power = 'kmgt'.indexOf(match[2].toLowerCase()) + 1;
+        return Number(match[1]) * (match[3] ? 1024 : 1000) ** (match[2] ? power : 0);
+    }
+    function sortRows() {
+        const body = document.querySelector('.results-table tbody');
+        const key = sort.value;
+        const ordered = [...rows].sort((a, b) => {
+            if (key === 'seeders' || key === 'leechers') return b.dataset[key] - a.dataset[key];
+            const x = sizeBytes(a), y = sizeBytes(b);
+            if (x === null || y === null) return (x === null) - (y === null);
+            return key === 'small' ? x - y : y - x;
+        });
+        body.append(...ordered);
+    }
+    sort.addEventListener('change', sortRows);
+    sortRows();
     const sizes = new Set();
     for (const row of rows) {
         const match = row.dataset.name.toLowerCase().match(/(?:^|[^a-z0-9])(\d{3,4}p|4k)(?!\d)/);

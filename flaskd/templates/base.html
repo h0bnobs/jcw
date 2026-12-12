@@ -35,6 +35,35 @@
 <div id="queue-status" role="status" aria-atomic="true"></div>
 
 <script>
+{% if request.endpoint in ('home', 'torrent_search', 'search') %}
+function recentSearches() {
+    const kind = {{ kind|default('torrent')|tojson }};
+    const query = {{ query|default('')|tojson }}.trim();
+    const key = `ripley.recent.${kind}`;
+    let recent = JSON.parse(localStorage.getItem(key) || '[]');
+    if (query) {
+        recent = [query, ...recent.filter(q => q.toLowerCase() !== query.toLowerCase())].slice(0, 6);
+        localStorage.setItem(key, JSON.stringify(recent));
+    }
+    const bar = document.querySelector('.recent');
+    if (!bar || !recent.length) return;
+    const clear = bar.querySelector('button');
+    for (const term of recent) {
+        const link = document.createElement('a');
+        link.textContent = term;
+        link.href = kind === 'torrent'
+            ? '/search?' + new URLSearchParams({query: term})
+            : '/?' + new URLSearchParams({type: kind, q: term});
+        bar.insertBefore(link, clear);
+    }
+    clear.onclick = () => {
+        localStorage.removeItem(key);
+        bar.hidden = true;
+    };
+    bar.hidden = false;
+}
+try { recentSearches(); } catch { /* Browser storage may be disabled. */ }
+{% endif %}
 const queueStatus = document.getElementById('queue-status');
 let statusTimer;
 function showQueueStatus(message, error = false) {

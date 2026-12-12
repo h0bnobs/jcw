@@ -7,6 +7,25 @@ from src import catalogue as api
 from flaskd.app import app
 
 
+def test_history_matches_release_year_and_series():
+    with patch.object(api, 'catalogue', return_value=[
+        {'name': 'Dune', 'year': '1984', 'poster': 'old'},
+        {'name': 'Dune', 'year': '2021', 'poster': 'new'},
+        {'name': 'Dune: Part Two', 'year': '2024', 'poster': 'sequel'},
+    ]) as lookup:
+        assert api.history_poster('Dune.2021.1080p.mkv') == 'new'
+        assert api.history_poster('Dune.Part.Two.(2024).mkv') == 'sequel'
+        assert api.history_poster('Dune.1999.mkv') == ''
+        api.history_poster('The.Show.S02E03.1080p.mkv')
+        lookup.assert_called_with('series', 'The Show')
+
+
+def test_catalogue_ratings_and_genres():
+    item = api.normalize({'id': 'tt123', 'name': 'Film', 'imdbRating': 8.2, 'genre': ['Drama']})
+    assert item['genres'] == ['Drama']
+    assert item['rating'] == '8.2'
+
+
 @pytest.fixture(autouse=True)
 def clear_cache():
     api._cache.clear()

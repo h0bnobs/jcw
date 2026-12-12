@@ -8,7 +8,8 @@
 {% if downloads %}
 {% for download in downloads %}
 <div class="history-item">
-    <div>
+    <div class="history-poster" data-name="{{ download.path.split('/')[-1] }}" aria-hidden="true">▶</div>
+    <div class="history-info">
         <a class="file-name" href="{{ url_for('open_file', filename=download.path) }}">{{ download.path }}</a>
         <div>{{ download.completed.strftime('%Y-%m-%d %H:%M') }} · Requested by {{ download.ip or 'Unknown' }}</div>
     </div>
@@ -26,4 +27,30 @@
     <a class="btn" href="/">Search</a>
 </div>
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const posters = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        posters.unobserve(entry.target);
+        loadPoster(entry.target);
+    }
+});
+async function loadPoster(slot) {
+    try {
+        const response = await fetch('/api/history-poster?' + new URLSearchParams({name: slot.dataset.name}));
+        const {poster} = await response.json();
+        if (!poster) return;
+        const image = new Image();
+        image.alt = '';
+        image.referrerPolicy = 'no-referrer';
+        image.onload = () => slot.replaceChildren(image);
+        image.src = poster;
+    } catch {
+        // Keep the video icon when metadata is unavailable.
+    }
+}
+document.querySelectorAll('.history-poster').forEach(slot => posters.observe(slot));
+</script>
 {% endblock %}

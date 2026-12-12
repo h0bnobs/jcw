@@ -163,7 +163,24 @@ button, input, select { font: inherit; }
 .catalogue-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin: 24px 0; }
 .catalogue-tabs a { padding: 10px 0; color: var(--muted); border-bottom: 2px solid transparent; }
 .catalogue-tabs a[aria-current] { color: var(--ink); border-color: var(--ink); }
-.catalogue-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 20px; }
+.catalogue-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 20px; }
+.catalogue-heading select { width: auto; font-size: 13px; color-scheme: dark; }
+.catalogue-heading span { margin-left: auto; }
+.rating { color: #efc36f; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.recent:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 12px; color: var(--muted); }
+.recent a { padding: 7px 12px; border-radius: 16px; background: #222; max-width: 100%; overflow-wrap: anywhere; }
+.recent a:hover { background: #333; }
+.recent button { background: transparent; border-color: transparent; color: var(--muted); }
+.download-summary:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 16px; margin-bottom: 24px; padding: 20px; background: #161616; border-radius: 8px; font-size: 12px; color: var(--muted); }
+.download-summary strong { display: block; margin-top: 6px; font-size: 20px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.history-item { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; }
+.history-info div { color: var(--muted); font-size: 12px; margin-top: 6px; overflow-wrap: anywhere; }
+.history-poster { display: grid; place-items: center; height: 78px; border-radius: 4px; background: #222; color: var(--muted); overflow: hidden; }
+.history-poster img { width: 52px; height: 78px; object-fit: cover; }
+@media (max-width: 520px) {
+    .history-item { grid-template-columns: 52px minmax(0, 1fr); }
+    .file-actions { grid-column: 2; }
+}
 .catalogue-heading h2 { font-size: 15px; font-weight: 500; }
 .catalogue-heading span { color: var(--muted); font-size: 11px; }
 .poster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 28px 18px; }
