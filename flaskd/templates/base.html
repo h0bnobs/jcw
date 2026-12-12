@@ -32,13 +32,14 @@
 const searchForm = document.querySelector('form[action="/search"] input[name="query"]:not([type="hidden"])')?.form;
 if (searchForm) {
     const submit = searchForm.querySelector('button[type="submit"]');
+    const submitContents = [...submit.childNodes];
     searchForm.addEventListener('submit', () => {
         submit.disabled = true;
         submit.textContent = 'Searching…';
     });
     window.addEventListener('pageshow', () => {
         submit.disabled = false;
-        submit.textContent = 'Search';
+        submit.replaceChildren(...submitContents);
     });
 }
 {% if request.endpoint in ('home', 'torrent_search', 'search') %}
