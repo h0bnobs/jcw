@@ -8,10 +8,13 @@
 {% if downloads %}
 {% for download in downloads %}
 <div class="history-item">
-    <a class="file-name" href="/open/{{ download }}">{{ download }}</a>
+    <div>
+        <a class="file-name" href="{{ url_for('open_file', filename=download.path) }}">{{ download.path }}</a>
+        <div>{{ download.completed.strftime('%Y-%m-%d %H:%M') }} · Requested by {{ download.ip or 'Unknown' }}</div>
+    </div>
     <div class="file-actions">
         <form action="/delete-file" method="post" onsubmit="return confirm('Delete this file?')">
-            <input type="hidden" name="filename" value="{{ download }}">
+            <input type="hidden" name="filename" value="{{ download.path }}">
             <button type="submit" class="btn btn-sm btn-danger">Delete</button>
         </form>
     </div>

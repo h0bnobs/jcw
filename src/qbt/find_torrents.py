@@ -1,6 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from .release import info_hash
 
 HEADERS = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
 TIMEOUT = 15
@@ -131,11 +132,15 @@ def get_torrents(search_string: str, page: int = 1) -> list:
     """
     all_results = []
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        futures = {
-            executor.submit(_get_torrents_tpb, search_string, page): 'tpb',
-            executor.submit(_get_torrents_1337x, search_string, page): '1337x',
-        }
+    query = search_string.replace('’', "'")
+    variants = [query]
+    stripped = query.replace("'", "")
+    if stripped != query and stripped.strip():
+        variants.append(stripped)
+    with ThreadPoolExecutor(max_workers=2 * len(variants)) as executor:
+        futures = [executor.submit(search, variant, page)
+                   for variant in variants
+                   for search in (_get_torrents_tpb, _get_torrents_1337x)]
         for future in as_completed(futures):
             try:
                 all_results.extend(future.result())
@@ -143,4 +148,13 @@ def get_torrents(search_string: str, page: int = 1) -> list:
                 print(f"Search error: {e}")
 
     all_results.sort(key=lambda x: x.get('seeders', 0), reverse=True)
-    return all_results
+    if len(variants) == 1:
+        return all_results
+    seen = set()
+    merged = []
+    for result in all_results:
+        keys = {info_hash(result.get('magnet', '')), result.get('detail_url')} - {None, ''}
+        if not keys.intersection(seen):
+            merged.append(result)
+        seen.update(keys)
+    return merged

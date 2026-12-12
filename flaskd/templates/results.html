@@ -39,7 +39,7 @@
                 data-magnet="{{ torrent.magnet }}"
                 data-url="{{ torrent.detail_url|default('') }}">
                 <td class="col-name" data-label="Name">
-                    <button type="button" class="t-name" onclick="event.stopPropagation(); showDetail(this.closest('tr'))">{{ torrent.name }}</button>
+                    <button type="button" class="t-name" title="{{ torrent.name }}" onclick="event.stopPropagation(); showDetail(this.closest('tr'))">{{ torrent.name|display_title }}</button>
                     <span class="t-source source-{{ torrent.source|default('tpb')|lower }}">{{ torrent.source|default('TPB') }}</span>
                 </td>
                 <td class="col-seeds" data-label="Seeds">{{ torrent.seeders }}</td>
@@ -47,7 +47,7 @@
                 <td data-label="Size">{{ torrent.size }}</td>
                 <td data-label="From">{{ torrent.uploader }}</td>
                 <td class="col-action" data-label="">
-                    <form action="/download-torrent" method="get" onclick="event.stopPropagation()">
+                    <form action="/download-torrent" method="post" onclick="event.stopPropagation()">
                         <input type="hidden" name="magnet" value="{{ torrent.magnet }}">
                         <input type="hidden" name="name" value="{{ torrent.name }}">
                         <button type="submit" class="btn btn-sm btn-primary">Download</button>
@@ -117,7 +117,7 @@
         </div>
         <div class="modal-footer">
             <a id="modal-source-link" href="#" target="_blank" rel="noopener" class="btn">View source ↗</a>
-            <form id="modal-dl-form" action="/download-torrent" method="get">
+            <form id="modal-dl-form" action="/download-torrent" method="post">
                 <input type="hidden" name="magnet" id="modal-dl-magnet">
                 <input type="hidden" name="name" id="modal-dl-name">
                 <button type="submit" class="btn btn-primary">Download</button>
@@ -143,6 +143,7 @@ document.getElementById('filter-input').addEventListener('input', function() {
 
 var previousFocus;
 function showDetail(row) {
+    document.querySelector('#modal-dl-form button').textContent = 'Download';
     previousFocus = document.activeElement;
     document.getElementById('modal-name').textContent = row.dataset.name;
     document.getElementById('modal-size').textContent = row.dataset.size;

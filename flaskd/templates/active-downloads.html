@@ -1,8 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Active Downloads{% endblock %}
-{% block head %}
-<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-{% endblock %}
 
 {% block content %}
 <h1 class="page-title">Downloads</h1>
@@ -18,7 +15,6 @@
 
 {% block scripts %}
 <script>
-var socket = io();
 socket.on('connect', function() { document.getElementById('connection-status').textContent = 'Connected'; });
 socket.on('disconnect', function() { document.getElementById('connection-status').textContent = 'Disconnected · Reconnecting…'; });
 socket.on('connect_error', function() { document.getElementById('connection-status').textContent = 'Unable to connect · Retrying…'; });
