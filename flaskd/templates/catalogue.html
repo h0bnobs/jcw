@@ -20,7 +20,7 @@
 {% set features = (items|selectattr('background')|list)[:5] if not query else [] %}
 {% if features %}
 <section class="spotlight" aria-label="Featured titles">
-    <div aria-live="polite">
+    <div class="feature-stack" aria-live="polite">
     {% for item in features %}
     <article class="feature" {% if not loop.first %}hidden{% endif %}>
         <img class="backdrop" src="{{ item.background }}" alt="" referrerpolicy="no-referrer" {% if not loop.first %}loading="lazy"{% endif %} onerror="this.remove()">
@@ -41,7 +41,14 @@
     {% if features|length > 1 %}
     <div class="feature-controls">
         <button aria-label="Previous featured title" data-step="-1"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
-        <span aria-hidden="true">{% for item in features %}<i {% if loop.first %}class="current"{% endif %}></i>{% endfor %}</span>
+        <div class="filmstrip">
+            {% for item in features %}
+            <button class="frame" aria-label="Show {{ item.name }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+                {{ '%02d'|format(loop.index) }}
+                <img src="{{ item.background }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">
+            </button>
+            {% endfor %}
+        </div>
         <button aria-label="Next featured title" data-step="1"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     </div>
     {% endif %}
@@ -50,7 +57,8 @@
 {% include "_recent.html" %}
 <div class="catalogue-rows">
 {% for heading, titles in rows %}
-<section class="shelf" aria-labelledby="row-{{ loop.index }}">
+{% set wide = not query and heading in genres %}
+<section class="shelf{% if wide %} wide{% endif %}" aria-labelledby="row-{{ loop.index }}">
 <div class="catalogue-heading">
     {% if loop.first %}<h1 id="row-1">{{ heading }}</h1>
     {% else %}<h2 id="row-{{ loop.index }}">{{ heading }}</h2>{% endif %}
@@ -76,7 +84,8 @@
 <a class="poster-card" data-genres='{{ item.genres|default([])|tojson }}' href="{{ url_for('title_detail', kind=kind, identifier=item.id) }}">
     <div class="poster-art">
         <span aria-hidden="true">{{ item.name }}</span>
-        {% if item.poster %}<img src="{{ item.poster }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+        {% if wide and item.background %}<img class="still" src="{{ item.background }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+        {% if item.poster %}<img class="cover" src="{{ item.poster }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
         {% if item.rating %}<small class="rating" aria-label="IMDb rating {{ item.rating }} out of 10">★ {{ item.rating }}</small>{% endif %}
     </div>
     <h3>{{ item.name }}</h3><p>{{ item.year }}{% if item.genres %} · {{ item.genres[0] }}{% endif %}</p>
@@ -106,14 +115,16 @@ document.addEventListener('keydown', event => {
     catalogueSearch.select();
 });
 const slides = document.querySelectorAll('.feature');
-const markers = document.querySelectorAll('.feature-controls i');
+const frames = [...document.querySelectorAll('.filmstrip .frame')];
 let currentSlide = 0;
 document.querySelectorAll('.feature-controls button').forEach(button => {
     button.addEventListener('click', () => {
         slides[currentSlide].hidden = true;
-        currentSlide = (currentSlide + Number(button.dataset.step) + slides.length) % slides.length;
+        currentSlide = button.dataset.step
+            ? (currentSlide + Number(button.dataset.step) + slides.length) % slides.length
+            : frames.indexOf(button);
         slides[currentSlide].hidden = false;
-        markers.forEach((marker, index) => marker.classList.toggle('current', index === currentSlide));
+        frames.forEach((frame, index) => frame.setAttribute('aria-pressed', index === currentSlide));
     });
 });
 const rows = document.querySelector('.catalogue-rows');

@@ -423,7 +423,12 @@ body:has(.quick-search[open]) { overflow: hidden; }
 .catalogue-bar kbd { order: -1; align-self: center; margin-right: 10px; border: 1px solid #383838; border-radius: 4px; color: var(--muted); width: 19px; text-align: center; font-size: 12px; pointer-events: none; }
 .catalogue-bar input:focus + kbd, .catalogue-bar input:not(:placeholder-shown) + kbd { display: none; }
 .spotlight, .title-detail { position: relative; isolation: isolate; margin: calc(-1 * var(--top)) calc(-1 * var(--gutter)) 0; overflow: hidden; }
-.feature { position: relative; isolation: isolate; }
+.feature-stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+.feature { position: relative; isolation: isolate; grid-area: 1 / 1; }
+/* Keep the tallest slide in layout so the shelf below stays put. */
+.feature-stack .feature[hidden] { display: block; visibility: hidden; }
+.feature[hidden] :is(.backdrop, .feature-copy > *) { animation: none; }
+.feature .feature-copy { height: 100%; }
 .backdrop, .feature::before, .title-detail::before { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; object-fit: cover; object-position: 50% 33%; }
 @media (min-width: 900px) {
     .feature .backdrop { left: 20%; width: 80%; mask-image: linear-gradient(90deg, transparent, black 40%); }
@@ -446,9 +451,22 @@ body:has(.quick-search[open]) { overflow: hidden; }
 .feature-copy p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 12px 0 22px; color: #d4d4d8; line-height: 1.6; max-width: min(58%, 54ch); }
 .feature-copy .btn, .title-detail .btn { padding: 10px 16px; gap: 12px; font-size: 13px; }
 .feature-controls { position: absolute; bottom: 38px; right: var(--gutter); display: flex; align-items: center; gap: 8px; }
-.feature-controls span { display: flex; align-items: center; gap: 5px; padding: 0 4px; }
-.feature-controls i { width: 12px; height: 2px; background: #ffffff59; border-radius: 4px; transition: background .18s; }
-.feature-controls i.current { background: white; }
+.filmstrip { display: flex; gap: 6px; padding-inline: 4px; }
+.filmstrip .frame {
+    position: relative;
+    width: clamp(54px, 5vw, 80px);
+    height: auto;
+    aspect-ratio: 16 / 10;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 6px;
+    opacity: .56;
+    transition: opacity .2s, box-shadow .2s;
+}
+.frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.filmstrip .frame:is(:hover, :focus-visible, [aria-pressed="true"]) { opacity: 1; }
+.filmstrip .frame[aria-pressed="true"] { box-shadow: 0 0 0 1px #000, 0 0 0 2px white; }
+@media (max-width: 880px) { .filmstrip { display: none; } }
 .feature-controls button { display: grid; place-items: center; background: #1118; backdrop-filter: blur(12px); border: 1px solid #ffffff38; color: white; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; }
 .feature-controls button:hover { background: #222; }
 .catalogue-heading { display: flex; align-items: center; gap: 12px; margin: 26px 0 12px; }
@@ -533,6 +551,14 @@ body:has(.quick-search[open]) { overflow: hidden; }
 @container (max-width: 760px) { .poster-track { --columns: 4; --gap: 12px; } }
 @container (max-width: 600px) { .poster-track { --columns: 3; --preview: 32px; } }
 @container (max-width: 440px) { .poster-track { --columns: 2; --preview: 38px; } }
+.wide .poster-track { --columns: 3; }
+@container (min-width: 1160px) { .wide .poster-track { --columns: 4; } }
+@container (max-width: 760px) { .wide .poster-track { --columns: 2; } }
+@container (max-width: 480px) { .wide .poster-track { --columns: 1; --preview: 56px; } }
+.catalogue-rows:not(.filtered) .wide .poster-art { aspect-ratio: 16 / 9; }
+.catalogue-rows:not(.filtered) .still + .cover, .filtered .still { display: none; }
+.catalogue-rows:not(.filtered) .wide .cover { object-position: center 25%; }
+.poster-track h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .catalogue-rows.filtered :is(.shelf, .poster-grid) { display: contents; }
 .catalogue-rows.filtered .catalogue-heading { grid-column: 1 / -1; margin-bottom: 0; }
 .catalogue-rows.filtered .shelf:not(:first-child) .catalogue-heading,
@@ -570,7 +596,6 @@ body:has(.quick-search[open]) { overflow: hidden; }
     .feature h2 { max-width: 100%; }
     .feature-copy p { font-size: 13px; max-width: 100%; }
     .feature-controls { bottom: 30px; }
-    .feature-controls span { display: none; }
     .feature-meta { gap: 8px; font-size: 12px; }
 }
 @media (max-width: 520px) {
