@@ -2,12 +2,14 @@
 {% block title %}Active Downloads{% endblock %}
 
 {% block content %}
-<h1 class="page-title">Downloads</h1>
-<p class="page-subtitle" id="connection-status" role="status">Connecting…</p>
+<header class="downloads-heading">
+    <h1 class="page-title">Downloads</h1>
+    <p id="connection-status" role="status">Connecting…</p>
+</header>
 <div class="download-summary" hidden>
     <div>Total speed<strong id="total-speed"></strong></div>
-    <div>Active downloads<strong id="running-count"></strong></div>
-    <div>Time left for active downloads<strong id="total-eta"></strong></div>
+    <div>Active<strong id="running-count"></strong></div>
+    <div>Time left<strong id="total-eta"></strong></div>
 </div>
 <p id="action-error" class="notice notice-danger" role="alert" hidden></p>
 
@@ -138,7 +140,7 @@ socket.on('update_downloads', function(downloads) {
         var stateBadge = '<span class="state-badge ' + stateInfo.tag + '">' + esc(stateInfo.label) + '</span>';
 
         card.innerHTML =
-            '<div class="dl-name">' + esc(d.name || d.content_path) + ' ' + stateBadge + '</div>' +
+            '<div class="dl-name"><span>' + esc(d.name || d.content_path) + '</span>' + stateBadge + '</div>' +
             '<div class="dl-stats">' +
                 '<span>' + d.dlspeed.toFixed(2) + ' MB/s</span>' +
                 '<span>Remaining: ' + formatEta(d.eta) + '</span>' +

@@ -2,17 +2,20 @@
 {% block title %}results for {{ query }}{% endblock %}
 
 {% block content %}
-<h1 class="page-title">{{ query }}</h1>
+<header class="results-heading">
+<div>
+    <h1 class="page-title">{{ query }}</h1>
+    <p class="page-subtitle">Page {{ page }} · <span id="result-count" role="status">{{ results|length }} results</span></p>
+</div>
 <form action="/search" method="get" class="search-row results-search">
     <input class="form-input" name="query" value="{{ query }}" aria-label="Search torrents" required>
     <button class="btn btn-primary" type="submit">Search</button>
 </form>
-<p class="page-subtitle">Page {{ page }} · <span id="result-count" role="status">{{ results|length }} results</span></p>
+</header>
 
 {% if results %}
 <div class="results-toolbar" role="group" aria-label="Filter this page">
-    <label for="filter-input" class="form-label">Filter this page</label>
-    <input class="form-input" type="search" id="filter-input" placeholder="For example, S02E01…">
+    <input class="form-input" type="search" id="filter-input" aria-label="Filter this page" placeholder="Filter this page…">
     <select class="form-input" id="resolution" aria-label="Resolution">
         <option value="">All resolutions</option>
     </select>
@@ -56,14 +59,14 @@
                     <span class="t-source source-{{ torrent.source|default('tpb')|lower }}">{{ torrent.source|default('TPB') }}</span>
                 </td>
                 <td class="col-seeds" data-label="Seeds">{{ torrent.seeders }}</td>
-                <td class="col-leech" data-label="Leech">{{ torrent.leechers }}</td>
+                <td class="col-leech" data-label="Peers">{{ torrent.leechers }}</td>
                 <td data-label="Size">{{ torrent.size }}</td>
                 <td data-label="From">{{ torrent.uploader }}</td>
                 <td class="col-action" data-label="">
                     <form action="/download-torrent" method="post" onclick="event.stopPropagation()">
                         <input type="hidden" name="magnet" value="{{ torrent.magnet }}">
                         <input type="hidden" name="name" value="{{ torrent.name }}">
-                        <button type="submit" class="btn btn-sm btn-primary">Download</button>
+                        <button type="submit" class="btn btn-sm">Download</button>
                     </form>
                 </td>
             </tr>
