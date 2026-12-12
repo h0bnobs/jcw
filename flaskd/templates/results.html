@@ -9,11 +9,18 @@
 </form>
 <p class="page-subtitle">Page {{ page }} · <span id="result-count" role="status">{{ results|length }} results</span></p>
 
-<div class="results-toolbar">
+{% if results %}
+<div class="results-toolbar" role="group" aria-label="Filter this page">
     <label for="filter-input" class="form-label">Filter this page</label>
-    <input class="form-input" type="text" id="filter-input" placeholder="For example, S02E01…">
+    <input class="form-input" type="search" id="filter-input" placeholder="For example, S02E01…">
+    <select class="form-input" id="resolution" aria-label="Resolution">
+        <option value="">All resolutions</option>
+    </select>
+    <label class="seed-filter"><input type="checkbox" id="seeded"> Has seeds</label>
+    <button type="button" class="btn" id="clear-filters" disabled>Clear filters</button>
     <p id="filter-empty" hidden>No matching results on this page.</p>
 </div>
+{% endif %}
 
 <div class="table-wrap">
     <table class="results-table">
@@ -129,21 +136,53 @@
 
 {% block scripts %}
 <script>
-document.getElementById('filter-input').addEventListener('input', function() {
-    var term = this.value.toLowerCase();
-    var rows = document.querySelectorAll('.results-table tbody tr');
-    rows.forEach(function(row) {
-        var name = (row.dataset.name || '').toLowerCase();
-        row.style.display = name.indexOf(term) !== -1 ? '' : 'none';
+const toolbar = document.querySelector('.results-toolbar');
+if (toolbar) {
+    const input = document.getElementById('filter-input');
+    const resolution = document.getElementById('resolution');
+    const seeded = document.getElementById('seeded');
+    const clear = document.getElementById('clear-filters');
+    const rows = document.querySelectorAll('.results-table tbody tr');
+    const sizes = new Set();
+    for (const row of rows) {
+        const match = row.dataset.name.toLowerCase().match(/(?:^|[^a-z0-9])(\d{3,4}p|4k)(?!\d)/);
+        if (!match) continue;
+        const size = match[1] === '4k' ? '2160p' : match[1];
+        row.dataset.resolution = size;
+        sizes.add(size);
+    }
+    for (const size of [...sizes].sort((a, b) => parseInt(b) - parseInt(a))) {
+        resolution.add(new Option(size === '2160p' ? '2160p / 4K' : size, size));
+    }
+    resolution.hidden = !sizes.size;
+
+    function filterRows() {
+        const term = input.value.trim().toLowerCase();
+        let count = 0;
+        for (const row of rows) {
+            const visible = row.dataset.name.toLowerCase().includes(term)
+                && (!resolution.value || row.dataset.resolution === resolution.value)
+                && (!seeded.checked || Number(row.dataset.seeders) > 0);
+            row.style.display = visible ? '' : 'none';
+            if (visible) count++;
+        }
+        clear.disabled = !input.value && !resolution.value && !seeded.checked;
+        document.getElementById('filter-empty').hidden = count > 0;
+        document.getElementById('result-count').textContent =
+            (clear.disabled ? '' : `${count} of `) + `${rows.length} results`;
+    }
+    toolbar.addEventListener('input', filterRows);
+    clear.addEventListener('click', () => {
+        input.value = resolution.value = '';
+        seeded.checked = false;
+        filterRows();
+        input.focus();
     });
-    document.getElementById('filter-empty').hidden = !rows.length || Array.from(rows).some(function(row) { return row.style.display !== 'none'; });
-    var count = Array.from(rows).filter(function(row) { return row.style.display !== 'none'; }).length;
-    document.getElementById('result-count').textContent = term ? count + ' of ' + rows.length + ' results' : rows.length + ' results';
-});
+    filterRows();
+}
 
 var previousFocus;
 function showDetail(row) {
-    document.querySelector('#modal-dl-form button').textContent = 'Download';
     previousFocus = document.activeElement;
     document.getElementById('modal-name').textContent = row.dataset.name;
     document.getElementById('modal-size').textContent = row.dataset.size;

@@ -32,28 +32,36 @@
 </main>
 
 <footer class="foot"></footer>
+<div id="queue-status" role="status" aria-atomic="true"></div>
 
 <script>
+const queueStatus = document.getElementById('queue-status');
+let statusTimer;
+function showQueueStatus(message, error = false) {
+    clearTimeout(statusTimer);
+    queueStatus.classList.toggle('queue-error', error);
+    queueStatus.textContent = message;
+    statusTimer = setTimeout(() => queueStatus.textContent = '', error ? 8000 : 3000);
+}
 document.querySelectorAll('form[action="/download-torrent"], form[action="/download-magnet"]').forEach(form => {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const button = form.querySelector('button');
         const data = new FormData(form);
         button.disabled = true;
+        button.textContent = 'Adding…';
         try {
             const response = await fetch(form.action, {method: 'POST', body: data});
             const result = await response.json();
             if (!result.ok) {
-                alert(result.message);
+                showQueueStatus(result.message || 'Could not add download.', true);
                 return;
             }
-            if (form.elements.magnet.value === data.get('magnet')) {
-                button.textContent = 'Added ✓';
-                setTimeout(() => button.textContent = 'Download', 1800);
-            }
+            showQueueStatus('Added to Downloads ✓');
         } catch {
-            alert('Could not confirm download. Check Downloads before retrying.');
+            showQueueStatus('Could not confirm download. Check Downloads before retrying.', true);
         } finally {
+            button.textContent = 'Download';
             button.disabled = false;
         }
     });
