@@ -1,6 +1,12 @@
 {% macro nav_link(endpoint, label, path, related=none) %}
-<a href="{{ url_for(endpoint) }}" data-label="{{ label }}" {% if request.endpoint == endpoint or (related and request.endpoint == related) %}aria-current="page"{% endif %}>
-    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"/></svg>
+{% set current = request.endpoint == endpoint or (related and request.endpoint == related) %}
+<a href="{{ url_for(endpoint) }}" data-label="{{ label }}" {% if current %}aria-current="page"{% endif %}>
+    {% if current %}<span class="nav-indicator" aria-hidden="true"></span>{% endif %}
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+        {% if endpoint == 'home' %}
+        {% for x, y in [(3, 3), (14, 3), (3, 14), (14, 14)] %}<rect x="{{ x }}" y="{{ y }}" width="7" height="7" rx="1.5"/>{% endfor %}
+        {% else %}<path d="{{ path }}"/>{% endif %}
+    </svg>
     <span class="nav-label">{{ label }}</span>
     {% if endpoint == 'active_downloads' %}<span id="download-count">{{ download_count or '' }}</span>{% endif %}
 </a>
@@ -9,11 +15,11 @@
 <header class="topbar">
     <div class="sidebar-head">
         <a class="brand" href="/" aria-label="Ripley home">
-            <span class="brand-avatar"><img src="/static/img/ripley.png" alt="" class="logo"></span>
+            <img src="/static/img/ripley-mark.svg" alt="" class="logo" width="32" height="32">
             <span class="brand-name">Ripley</span>
         </a>
         <button class="rail-toggle" type="button" aria-controls="navigation" aria-label="Collapse sidebar">
-            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16m8-11-3 3 3 3"/></svg>
         </button>
         <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navigation">
             <span></span><span></span><span></span>
@@ -26,7 +32,7 @@
     <nav class="nav" id="navigation" aria-label="Main navigation">
         <div class="nav-group">
             <h2>Discover</h2>
-            {{ nav_link('home', 'Catalogue', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z', 'title_detail') }}
+            {{ nav_link('home', 'Catalogue', '', 'title_detail') }}
             {{ nav_link('torrent_search', 'Torrent search', 'M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0zM4 8h5m6 0h5', 'search') }}
         </div>
         <div class="nav-group">
@@ -39,6 +45,7 @@
             <a class="nav-external" href="http://{{ qbit_host }}:9000" target="_blank" rel="noopener noreferrer" data-label="Open qBittorrent">
                 <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h1M7 16.5h1"/></svg>
                 <span class="nav-label">qBittorrent<small id="client-status">Open Web UI</small></span>
+                <span class="activity-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <svg class="nav-icon external-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>
             </a>
         </div>
