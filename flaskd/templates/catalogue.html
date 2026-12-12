@@ -1,26 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Catalogue — Ripley{% endblock %}
 {% block content %}
-<h1 class="page-title">Catalogue</h1>
-<form action="/" method="get" class="search-row results-search">
-    <input type="hidden" name="type" value="{{ kind }}">
-    <input class="form-input" name="q" value="{{ query }}" aria-label="Search catalogue" placeholder="{{ 'Search films' if kind == 'movie' else 'Search TV shows' }}" maxlength="200">
-    <button class="btn btn-primary">Search</button>
-</form>
-{% include "_recent.html" %}
+<div class="catalogue-bar">
 <nav class="catalogue-tabs" aria-label="Catalogue type">
     <a href="{{ url_for('home', type='movie', q=query) }}" {% if kind == 'movie' %}aria-current="page"{% endif %}>Films</a>
     <a href="{{ url_for('home', type='series', q=query) }}" {% if kind == 'series' %}aria-current="page"{% endif %}>TV shows</a>
 </nav>
+<form action="/" method="get" class="search-row">
+    <input type="hidden" name="type" value="{{ kind }}">
+    <input class="form-input" type="search" name="q" value="{{ query }}" aria-label="Search catalogue" placeholder="{{ 'Search films' if kind == 'movie' else 'Search TV shows' }}" maxlength="200">
+    <button type="submit" aria-label="Search"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+</form>
+</div>
+{% include "_recent.html" %}
+{% set features = (items|selectattr('background')|list)[:5] if not query else [] %}
+{% if features %}
+<section class="spotlight" aria-label="Featured titles">
+    <div aria-live="polite">
+    {% for item in features %}
+    <article class="feature" {% if not loop.first %}hidden{% endif %}>
+        <img class="backdrop" src="{{ item.background }}" alt="" referrerpolicy="no-referrer" {% if not loop.first %}loading="lazy"{% endif %} onerror="this.remove()">
+        <div class="feature-copy">
+            <div class="eyebrow">In the spotlight</div>
+            <h2>{{ item.name }}</h2>
+            <div class="feature-meta">
+                {% if item.rating %}<span class="rating">★ {{ item.rating }}</span>{% endif %}
+                {% if item.year %}<span>{{ item.year }}</span>{% endif %}
+                {% if item.genres %}<span>{{ item.genres[:2]|join(' · ') }}</span>{% endif %}
+            </div>
+            <p>{{ item.description }}</p>
+            <a class="btn btn-primary" href="{{ url_for('title_detail', kind=kind, identifier=item.id) }}">View details <span aria-hidden="true">→</span></a>
+        </div>
+    </article>
+    {% endfor %}
+    </div>
+    {% if features|length > 1 %}
+    <div class="feature-controls">
+        <button aria-label="Previous featured title" data-step="-1">←</button>
+        <span>1 / {{ features|length }}</span>
+        <button aria-label="Next featured title" data-step="1">→</button>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
 <div class="catalogue-heading">
-    <h2>{{ 'Results' if query else 'Popular' }}</h2>
+    <h1>{{ 'Search results' if query else ('Popular films' if kind == 'movie' else 'Popular TV shows') }}</h1>
     {% if genres %}
     <select id="genre" class="form-input" aria-label="Filter by genre">
         <option value="">All genres</option>
         {% for genre in genres %}<option>{{ genre }}</option>{% endfor %}
     </select>
     {% endif %}
-    <span>Metadata: <a href="https://cinemeta.strem.io/" target="_blank" rel="noopener noreferrer">Cinemeta</a></span>
 </div>
 {% if error %}
 <div class="empty-state" role="status"><p>{{ error }}</p><a class="btn" href="{{ url_for('torrent_search') }}">Torrent search</a></div>
@@ -35,13 +65,28 @@
 </a>
 {% endfor %}
 </div>
+<p class="catalogue-credit">Metadata by <a href="https://cinemeta.strem.io/" target="_blank" rel="noopener noreferrer">Cinemeta</a></p>
 {% endif %}
 {% endblock %}
 {% block scripts %}
+<script>
+const slides = document.querySelectorAll('.feature');
+let currentSlide = 0;
+document.querySelectorAll('.feature-controls button').forEach(button => {
+    button.addEventListener('click', () => {
+        slides[currentSlide].hidden = true;
+        currentSlide = (currentSlide + Number(button.dataset.step) + slides.length) % slides.length;
+        slides[currentSlide].hidden = false;
+        document.querySelector('.feature-controls span').textContent = `${currentSlide + 1} / ${slides.length}`;
+    });
+});
+</script>
 {% if genres %}
 <script>
 const genre = document.getElementById('genre');
 function filterGenre() {
+    const spotlight = document.querySelector('.spotlight');
+    if (spotlight) spotlight.hidden = !!genre.value;
     for (const card of document.querySelectorAll('.poster-card')) {
         card.hidden = genre.value !== '' && !JSON.parse(card.dataset.genres).includes(genre.value);
     }

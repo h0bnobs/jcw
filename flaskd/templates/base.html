@@ -11,14 +11,14 @@
 <body>
 <header class="topbar">
     <a class="brand" href="/">
-        <img src="/static/img/ripley.png" alt="Logo" class="logo">
+        <span class="brand-avatar"><img src="/static/img/ripley.png" alt="" class="logo"></span>
         <span class="brand-name">Ripley</span>
     </a>
     <button class="menu-toggle" onclick="this.setAttribute('aria-expanded', document.querySelector('.nav').classList.toggle('open'))" aria-label="Menu" aria-expanded="false" aria-controls="navigation">
         <span></span><span></span><span></span>
     </button>
     <nav class="nav" id="navigation" aria-label="Main navigation">
-        <a href="/" class="{{ 'active' if request.endpoint in ('home', 'title_detail') }}">Catalogue</a>
+        <a href="/" class="{{ 'active' if request.endpoint in ('home', 'title_detail') }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Catalogue</a>
         <a href="/torrent-search" class="{{ 'active' if request.endpoint in ('torrent_search', 'search') }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Torrent search</a>
         <a href="/active-downloads" class="{{ 'active' if request.endpoint == 'active_downloads' }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Downloads<span id="download-count">{{ ' (' ~ download_count ~ ')' if download_count else '' }}</span></a>
         <a href="/download-history" class="{{ 'active' if request.endpoint == 'download_history' }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-4v6l4 2"/></svg>History</a>

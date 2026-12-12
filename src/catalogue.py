@@ -31,20 +31,22 @@ def fetch(path):
     return data
 
 
+def artwork(url):
+    return url if isinstance(url, str) and urlsplit(url).scheme == 'https' else ''
+
+
 def normalize(item):
     if not isinstance(item, dict) or not re.fullmatch(r'tt\d+', str(item.get('id', ''))):
         return None
     if not isinstance(item.get('name'), str) or not item['name'].strip():
         return None
-    poster = item.get('poster', '')
-    if not isinstance(poster, str) or urlsplit(poster).scheme != 'https':
-        poster = ''
     genres = item.get('genres') or item.get('genre') or []
     rating = str(item.get('imdbRating') or '')
     return {
         'genres': [g for g in genres if isinstance(g, str)] if isinstance(genres, list) else [],
         'rating': rating if re.fullmatch(r'(?:\d|10)(?:\.\d)?', rating) else '',
-        'id': item['id'], 'name': item['name'], 'poster': poster,
+        'id': item['id'], 'name': item['name'], 'poster': artwork(item.get('poster')),
+        'background': artwork(item.get('background')),
         'year': str(item.get('releaseInfo') or item.get('year') or ''),
         'description': str(item.get('description') or ''),
         'runtime': str(item.get('runtime') or ''),
