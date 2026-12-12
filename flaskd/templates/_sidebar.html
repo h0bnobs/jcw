@@ -1,0 +1,79 @@
+{% macro nav_link(endpoint, label, path, related=none) %}
+<a href="{{ url_for(endpoint) }}" title="{{ label }}" {% if request.endpoint == endpoint or (related and request.endpoint == related) %}aria-current="page"{% endif %}>
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"/></svg>
+    <span class="nav-label">{{ label }}</span>
+    {% if endpoint == 'active_downloads' %}<span id="download-count">{{ download_count or '' }}</span>{% endif %}
+</a>
+{% endmacro %}
+
+<header class="topbar">
+    <div class="sidebar-head">
+        <a class="brand" href="/" aria-label="Ripley home">
+            <span class="brand-avatar"><img src="/static/img/ripley.png" alt="" class="logo"></span>
+            <span class="brand-name">Ripley</span>
+        </a>
+        <button class="rail-toggle" type="button" aria-controls="navigation" aria-label="Collapse sidebar">
+            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+        </button>
+        <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navigation">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+    <nav class="nav" id="navigation" aria-label="Main navigation">
+        <div class="nav-group">
+            <h2>Discover</h2>
+            {{ nav_link('home', 'Catalogue', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z', 'title_detail') }}
+            {{ nav_link('torrent_search', 'Torrent search', 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM16 16l5 5', 'search') }}
+        </div>
+        <div class="nav-group">
+            <h2>Transfers</h2>
+            {{ nav_link('active_downloads', 'Downloads', 'M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3') }}
+            {{ nav_link('download_history', 'History', 'M3 10a9 9 0 1 1 1 7M3 4v6h6m3-4v6l4 2') }}
+        </div>
+        <div class="nav-group nav-footer">
+            {{ nav_link('advanced_settings', 'Settings', 'M3 7h6m6 0h6M3 17h2m6 0h10M9 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0') }}
+            <a class="nav-external" href="http://{{ qbit_host }}:9000" target="_blank" rel="noopener noreferrer" title="Open qBittorrent">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h1M7 16.5h1"/></svg>
+                <span class="nav-label">qBittorrent<small id="client-status">Open Web UI</small></span>
+                <svg class="nav-icon external-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>
+            </a>
+        </div>
+    </nav>
+</header>
+<script>
+(() => {
+    const root = document.documentElement;
+    const rail = document.querySelector('.rail-toggle');
+    const menu = document.querySelector('.menu-toggle');
+    const nav = document.getElementById('navigation');
+    function syncRail() {
+        const compact = root.classList.contains('compact');
+        rail.title = compact ? 'Expand sidebar' : 'Collapse sidebar';
+        rail.setAttribute('aria-label', rail.title);
+        rail.setAttribute('aria-expanded', String(!compact));
+    }
+    syncRail();
+    rail.onclick = () => {
+        const compact = root.classList.toggle('compact');
+        syncRail();
+        try { localStorage.setItem('ripley.sidebar', compact ? 'compact' : 'expanded'); } catch {}
+    };
+    function showMenu(open) {
+        nav.classList.toggle('open', open);
+        menu.setAttribute('aria-expanded', String(open));
+    }
+    menu.onclick = () => showMenu(!nav.classList.contains('open'));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && nav.classList.contains('open')) {
+            showMenu(false);
+            menu.focus();
+        }
+    });
+    for (const type of ['click', 'focusin']) {
+        document.addEventListener(type, event => {
+            if (nav.classList.contains('open') && !event.target.closest('.topbar')) showMenu(false);
+        });
+    }
+    matchMedia('(max-width: 768px)').addEventListener('change', () => showMenu(false));
+})();
+</script>

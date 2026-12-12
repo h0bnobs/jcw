@@ -329,8 +329,10 @@ def background_download_status():
     while not thread_stop_event.is_set():
         # Inspect ALL torrents (not just active) so we can log state changes
         # even when something gets booted out of the active set.
+        speed = None
         try:
             all_t = _qb_client().torrents()
+            speed = sum(int(t.get('dlspeed', 0)) for t in all_t) / 1_000_000
         except _QU:
             all_t = []
         except Exception as e:
@@ -374,7 +376,7 @@ def background_download_status():
                     boosted.add(h)
         active_downloads = [_serialize_torrent(d) for d in raw]
         download_count = count_downloading(raw)
-        socketio.emit('download_count', download_count)
+        socketio.emit('download_count', (download_count, speed))
         socketio.emit('update_downloads', active_downloads, to='downloads')
         socketio.sleep(1)
 

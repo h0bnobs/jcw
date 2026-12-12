@@ -57,4 +57,4 @@ def test_queue_and_history(tmp_path, monkeypatch):
     page = client.get('/download-history').text
     assert page.index('newer.mkv') < page.index('100.64.1.2') < page.index('older.mkv')
     assert 'Requested by Unknown' in page
-    assert 'id="download-count"> (2)' in page
+    assert 'id="download-count">2</span>' in page

@@ -4,28 +4,17 @@
     <meta charset="utf-8">
     <title>{% block title %}Ripley{% endblock %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+    try {
+        document.documentElement.classList.toggle('compact', localStorage.getItem('ripley.sidebar') === 'compact');
+    } catch { /* Use the expanded sidebar when storage is disabled. */ }
+    </script>
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/utility.css">
     {% block head %}{% endblock %}
 </head>
 <body>
-<header class="topbar">
-    <a class="brand" href="/">
-        <span class="brand-avatar"><img src="/static/img/ripley.png" alt="" class="logo"></span>
-        <span class="brand-name">Ripley</span>
-    </a>
-    <button class="menu-toggle" onclick="this.setAttribute('aria-expanded', document.querySelector('.nav').classList.toggle('open'))" aria-label="Menu" aria-expanded="false" aria-controls="navigation">
-        <span></span><span></span><span></span>
-    </button>
-    <nav class="nav" id="navigation" aria-label="Main navigation">
-        <a href="/" class="{{ 'active' if request.endpoint in ('home', 'title_detail') }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Catalogue</a>
-        <a href="/torrent-search" class="{{ 'active' if request.endpoint in ('torrent_search', 'search') }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Torrent search</a>
-        <a href="/active-downloads" class="{{ 'active' if request.endpoint == 'active_downloads' }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Downloads<span id="download-count">{{ ' (' ~ download_count ~ ')' if download_count else '' }}</span></a>
-        <a href="/download-history" class="{{ 'active' if request.endpoint == 'download_history' }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-4v6l4 2"/></svg>History</a>
-        <a href="/advanced-settings" class="{{ 'active' if request.endpoint == 'advanced_settings' }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>Settings</a>
-        <a class="nav-external" href="http://{{ qbit_host }}:9000" target="_blank" rel="noopener noreferrer">qBittorrent <span aria-hidden="true">↗</span></a>
-    </nav>
-</header>
+{% include '_sidebar.html' %}
 
 <main class="wrap">
     {% block content %}{% endblock %}
@@ -113,9 +102,20 @@ document.querySelectorAll('form[action="/download-torrent"], form[action="/downl
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 <script>
 const socket = window.io && io({auth: {downloads: {{ (request.endpoint == 'active_downloads')|tojson }}}});
-if (socket) socket.on('download_count', count => {
-    document.getElementById('download-count').textContent = count ? ` (${count})` : '';
-});
+if (socket) {
+    const statusLabel = document.getElementById('client-status');
+    const countBadge = document.getElementById('download-count');
+    socket.on('download_count', (count, speed) => {
+        countBadge.textContent = count || '';
+        statusLabel.dataset.state = speed == null ? 'offline' : 'online';
+        statusLabel.textContent = speed == null ? 'Unavailable' : speed > 0 ? `↓ ${speed.toFixed(2)} MB/s` : 'Connected';
+    });
+    socket.on('disconnect', () => {
+        statusLabel.dataset.state = '';
+        statusLabel.textContent = 'Reconnecting…';
+        countBadge.textContent = '';
+    });
+}
 </script>
 {% block scripts %}{% endblock %}
 </body>
