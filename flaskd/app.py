@@ -8,7 +8,7 @@ from threading import Event, Lock
 
 from flask import Flask, render_template, request, redirect, session, abort
 import requests
-from src.catalogue import catalogue, details, history_poster
+from src.catalogue import catalogue, catalogue_rows, details, history_poster
 from flask_socketio import SocketIO, join_room
 
 from src.qbt.download_history import get_all_completed_downloads, record_request
@@ -65,7 +65,8 @@ def home():
         items = []
         error = 'Catalogue unavailable. Try again later or use torrent search.'
     genres = sorted({genre for item in items for genre in item.get('genres', [])})
-    return render_template('catalogue.html', items=items, genres=genres, kind=kind, query=query, error=error)
+    return render_template('catalogue.html', items=items, genres=genres, kind=kind, query=query,
+                           rows=catalogue_rows(items, kind, query), error=error)
 
 
 @app.route('/title/<kind>/<identifier>')

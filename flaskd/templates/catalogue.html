@@ -48,9 +48,13 @@
 </section>
 {% endif %}
 {% include "_recent.html" %}
+<div class="catalogue-rows">
+{% for heading, titles in rows %}
+<section class="shelf" aria-labelledby="row-{{ loop.index }}">
 <div class="catalogue-heading">
-    <h1>{{ 'Search results' if query else ('Popular films' if kind == 'movie' else 'Popular TV shows') }}</h1>
-    {% if genres %}
+    {% if loop.first %}<h1 id="row-1">{{ heading }}</h1>
+    {% else %}<h2 id="row-{{ loop.index }}">{{ heading }}</h2>{% endif %}
+    {% if loop.first and genres %}
     <div class="genre-filter">
     <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 12h12M9 19h6"/></svg>
     <select id="genre" class="form-input" aria-label="Filter by genre">
@@ -59,14 +63,16 @@
     </select>
     </div>
     {% endif %}
+    {% if not query and titles %}
+    <div class="shelf-controls" hidden>
+        <button type="button" aria-label="Previous: {{ heading }}" aria-controls="track-{{ loop.index }}" data-direction="-1"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <button type="button" aria-label="Next: {{ heading }}" aria-controls="track-{{ loop.index }}" data-direction="1"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    {% endif %}
 </div>
-{% if error %}
-<div class="empty-state" role="status"><p>{{ error }}</p><a class="btn" href="{{ url_for('torrent_search') }}">Torrent search</a></div>
-{% elif not items %}
-<div class="empty-state"><h2>No titles found</h2><a class="btn" href="{{ url_for('torrent_search') }}">Torrent search</a></div>
-{% else %}
-<div class="poster-grid">
-{% for item in items %}
+{% if titles %}
+<div class="poster-grid{% if not query %} poster-track{% endif %}" id="track-{{ loop.index }}">
+{% for item in titles %}
 <a class="poster-card" data-genres='{{ item.genres|default([])|tojson }}' href="{{ url_for('title_detail', kind=kind, identifier=item.id) }}">
     <div class="poster-art">
         <span aria-hidden="true">{{ item.name }}</span>
@@ -77,6 +83,15 @@
 </a>
 {% endfor %}
 </div>
+{% endif %}
+</section>
+{% endfor %}
+</div>
+{% if error %}
+<div class="empty-state" role="status"><p>{{ error }}</p><a class="btn" href="{{ url_for('torrent_search') }}">Torrent search</a></div>
+{% elif not items %}
+<div class="empty-state"><h2>No titles found</h2><a class="btn" href="{{ url_for('torrent_search') }}">Torrent search</a></div>
+{% else %}
 <p class="catalogue-credit">Metadata by <a href="https://cinemeta.strem.io/" target="_blank" rel="noopener noreferrer">Cinemeta</a></p>
 {% endif %}
 {% endblock %}
@@ -101,19 +116,39 @@ document.querySelectorAll('.feature-controls button').forEach(button => {
         markers.forEach((marker, index) => marker.classList.toggle('current', index === currentSlide));
     });
 });
-</script>
+const rows = document.querySelector('.catalogue-rows');
+for (const track of rows.querySelectorAll('.poster-track')) {
+    const controls = track.parentElement.querySelector('.shelf-controls');
+    const [previous, next] = controls.children;
+    function updateControls() {
+        const end = track.scrollWidth - track.clientWidth;
+        controls.hidden = end <= 1;
+        previous.disabled = track.scrollLeft <= 1;
+        next.disabled = track.scrollLeft >= end - 1;
+    }
+    controls.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        const stride = track.children[1].offsetLeft - track.children[0].offsetLeft;
+        const gap = parseFloat(getComputedStyle(track).columnGap);
+        const visible = Math.max(1, Math.floor((track.clientWidth + gap + 1) / stride));
+        track.scrollBy({left: Number(button.dataset.direction) * visible * stride});
+    });
+    track.addEventListener('scroll', updateControls, {passive: true});
+    new ResizeObserver(updateControls).observe(track);
+}
 {% if genres %}
-<script>
 const genre = document.getElementById('genre');
 function filterGenre() {
     const spotlight = document.querySelector('.spotlight');
     if (spotlight) spotlight.hidden = !!genre.value;
+    rows.classList.toggle('filtered', !!genre.value);
     for (const card of document.querySelectorAll('.poster-card')) {
         card.hidden = genre.value !== '' && !JSON.parse(card.dataset.genres).includes(genre.value);
     }
 }
 genre.addEventListener('change', filterGenre);
 filterGenre();
-</script>
 {% endif %}
+</script>
 {% endblock %}

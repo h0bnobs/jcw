@@ -1,5 +1,5 @@
 """Small, bounded cache for Cinemeta's public metadata API."""
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from threading import Lock
 from time import monotonic
 from urllib.parse import quote, urlsplit
@@ -62,6 +62,42 @@ def catalogue(kind, query=''):
     if not isinstance(items, list):
         raise ValueError('Invalid catalogue response')
     return [value for item in items[:100] if (value := normalize(item))][:60]
+
+
+def catalogue_rows(items, kind, query):
+    """Partition the current catalogue page without repeating titles between rows."""
+    if query:
+        return [('Search results', items)]
+    popular = 'Popular films' if kind == 'movie' else 'Popular TV shows'
+    if len(items) < 24:
+        return [(popular, items)]
+
+    rows = [(popular, items[:14])]
+    remaining = items[14:]
+    rated = sorted((item for item in remaining if item.get('rating')),
+                   key=lambda item: float(item['rating']), reverse=True)
+    if len(rated) >= 10 and len(remaining) >= 21:
+        row = rated[:12]
+        rows.append(('Top rated', row))
+        remaining = [item for item in remaining if item not in row]
+
+    # Only split out a genre if both it and the next row have enough posters.
+    used = set()
+    while len(remaining) >= 18:
+        genres = Counter(g for item in remaining for g in dict.fromkeys(item.get('genres', [])) if g not in used)
+        if not genres:
+            break
+        genre, count = genres.most_common(1)[0]
+        if count < 9:
+            break
+        used.add(genre)
+        matches = [item for item in remaining if genre in item.get('genres', [])]
+        row = matches[:min(14, len(remaining) - 9)]
+        rows.append((genre, row))
+        remaining = [item for item in remaining if item not in row]
+    if remaining:
+        rows.append(('More to explore', remaining))
+    return rows
 
 
 def details(kind, identifier):
