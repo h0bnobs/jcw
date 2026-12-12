@@ -60,13 +60,15 @@ function recentSearches() {
     const bar = document.querySelector('.recent');
     if (!bar || !recent.length) return;
     const clear = bar.querySelector('button');
+    const links = bar.querySelector('.recent-links');
     for (const term of recent) {
         const link = document.createElement('a');
         link.textContent = term;
+        link.title = term;
         link.href = kind === 'torrent'
             ? '/search?' + new URLSearchParams({query: term})
             : '/?' + new URLSearchParams({type: kind, q: term});
-        bar.insertBefore(link, clear);
+        links.append(link);
     }
     clear.onclick = () => {
         localStorage.removeItem(key);

@@ -20,15 +20,15 @@
     <form action="/search" method="get">
         <div class="search-row">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-            <input class="form-input" id="query" aria-label="Search torrents" type="search" name="query" placeholder="Title, year or episode…" required autofocus>
+            <input class="form-input" id="query" aria-label="Search torrents" type="search" name="query" placeholder="Title or episode" required autofocus>
             <button type="submit" class="btn btn-primary">Search</button>
         </div>
     </form>
-    {% include "_recent.html" %}
-    {% if vpn_bypass %}
-    <div class="notice notice-danger">VPN check bypass is active.</div>
-    {% endif %}
 </section>
+{% if vpn_bypass %}
+<div class="notice notice-danger">VPN check bypass is active.</div>
+{% endif %}
+{% include "_recent.html" %}
 
 <div class="search-secondary">
 <section class="card magnet-panel">
