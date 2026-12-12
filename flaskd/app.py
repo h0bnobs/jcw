@@ -9,9 +9,10 @@ from threading import Event, Lock
 from flask import Flask, render_template, request, redirect, session, abort
 import requests
 from src.catalogue import catalogue, details
-from flask_socketio import SocketIO
+from flask_socketio import SocketIO, join_room
 
-from src.qbt.download_history import get_all_completed_downloads
+from src.qbt.download_history import get_all_completed_downloads, record_request
+from src.qbt.release import display_title
 from src.qbt.download_torrent import download_torrent, is_vpn, tunnel_is_stale, reconnect_tunnel
 from src.qbt.find_torrents import get_torrents
 from src.qbt.remove_torrents import remove_completed_torrents
@@ -25,6 +26,13 @@ app = Flask(__name__, static_folder="static", template_folder="templates")
 app.secret_key = 'your_secret_key'
 socketio = SocketIO(app)
 CONFIG_FILE = 'config.json'
+app.add_template_filter(display_title)
+download_count = None
+
+
+def count_downloading(torrents):
+    return sum(t.get('state') in ('downloading', 'forcedDL', 'metaDL', 'forcedMetaDL')
+               and float(t.get('progress', 0)) < 1 for t in torrents)
 
 
 @app.context_processor
@@ -36,6 +44,7 @@ def inject_globals():
         'download_dir': app.config.get('DOWNLOAD_DIR', ''),
         'bind_address': app.config.get('BIND_ADDRESS', '0.0.0.0'),
         'qbit_host': host,
+        'download_count': download_count if download_count is not None else count_downloading(get_active_downloads()),
     }
 
 
@@ -100,41 +109,25 @@ def search():
     return render_template('results.html', results=results, query=query, page=page)
 
 
-def _alert_back(msg: str) -> str:
-    """Show a JS alert with `msg` then send the user back. Keeps API surface tiny."""
-    safe = msg.replace("\\", "\\\\").replace("'", "\\'")
-    return f"<script>alert('{safe}'); window.history.back();</script>"
-
-
-@app.route('/download-torrent', methods=['GET'])
+@app.post('/download-torrent')
+@app.post('/download-magnet')
 def download():
     vpn_bypass = app.config.get("VPN_BYPASS", False)
     if not vpn_bypass and not is_vpn():
-        return _alert_back('VPN is not active!')
-    if not qbit_available():
-        return _alert_back('qBittorrent is not running on port 9000.')
-    result = download_torrent(
-        request.args.get('magnet'), app.config['DOWNLOAD_DIR'], app.config.get('SHOWS_DIR', '')
-    )
-    if not result.get('ok'):
-        return _alert_back(result.get('message', 'Failed to add torrent'))
-    return redirect('/active-downloads')
-
-
-@app.route('/download-magnet', methods=['POST'])
-def download_magnet():
-    vpn_bypass = app.config.get("VPN_BYPASS", False)
-    if not vpn_bypass and not is_vpn():
-        return _alert_back('VPN is not active!')
+        return {'message': 'VPN is not active!'}, 403
     magnet = request.form.get('magnet', '').strip()
     if not magnet.startswith('magnet:?'):
-        return _alert_back("That doesn't look like a magnet link.")
+        return {'message': "That doesn't look like a magnet link."}, 400
     if not qbit_available():
-        return _alert_back('qBittorrent is not running on port 9000.')
+        return {'message': 'qBittorrent is not running on port 9000.'}, 503
     result = download_torrent(magnet, app.config['DOWNLOAD_DIR'], app.config.get('SHOWS_DIR', ''))
     if not result.get('ok'):
-        return _alert_back(result.get('message', 'Failed to add torrent'))
-    return redirect('/active-downloads')
+        return {'message': result.get('message', 'Failed to add torrent')}, 400
+    try:
+        record_request(app.config['DOWNLOAD_DIR'], magnet, request.remote_addr)
+    except Exception:
+        app.logger.exception('Could not record download requester')
+    return {'ok': True}
 
 
 @app.route('/pause-torrent', methods=['POST'])
@@ -200,7 +193,7 @@ def _serialize_torrent(d: dict) -> dict:
     """
     return {
         'hash': d['hash'],
-        'name': d.get('name', ''),
+        'name': display_title(d.get('name', '')),
         'content_path': d.get('content_path', ''),
         'dlspeed': int(d.get('dlspeed', 0)) / 1000000,
         'eta': int(d.get('eta', 0)),
@@ -312,6 +305,7 @@ def background_download_status():
     our cleanup vs. UI filter).
     """
     from src.qbt.client import qb as _qb_client, QbitUnavailable as _QU
+    global download_count
 
     metadl_first_seen: dict[str, float] = {}
     boosted: set[str] = set()
@@ -364,13 +358,17 @@ def background_download_status():
                     boost_torrent(h)
                     boosted.add(h)
         active_downloads = [_serialize_torrent(d) for d in raw]
-        socketio.emit('update_downloads', active_downloads)
+        download_count = count_downloading(raw)
+        socketio.emit('download_count', download_count)
+        socketio.emit('update_downloads', active_downloads, to='downloads')
         socketio.sleep(1)
 
 
 @socketio.on('connect')
-def handle_connect():
+def handle_connect(auth=None):
     global thread
+    if isinstance(auth, dict) and auth.get('downloads'):
+        join_room('downloads')
     if thread is None:
         thread = socketio.start_background_task(background_download_status)
 

@@ -15,7 +15,7 @@ import shutil
 import tempfile
 import unicodedata
 
-from .download_history import is_video_file
+from .release import is_video_file
 
 
 NOT_TV = "not_tv"
@@ -272,6 +272,10 @@ def _makedirs_in_library(path: str, shows_dir: str) -> None:
         if parent == current:  # reached the filesystem root defensively
             break
         current = parent
+
+
+def torrent_video_files(torrent: dict, download_dir: str) -> list[str]:
+    return _torrent_video_files(_torrent_content_path(torrent, download_dir), download_dir)
 
 
 def _torrent_content_path(torrent: dict, download_dir: str) -> str | None:

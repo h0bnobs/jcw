@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .client import qb, QbitUnavailable
+from .download_history import record_completion
 from .tv_organizer import NOT_TV, ORGANIZED, REVIEW, organize_completed_torrent
 
 # Only delete a torrent when it is in BOTH:
@@ -31,6 +32,10 @@ def remove_completed_torrents(download_dir: str = "", shows_dir: str = "",
         state = t.get("state")
         progress = float(t.get("progress", 0))
         if state in _COMPLETED_STATES and progress >= 1.0:
+            try:
+                record_completion(download_dir, t)
+            except Exception as e:
+                print(f"[history] could not record completion: {e}")
             if download_dir and shows_dir:
                 try:
                     result = organize_completed_torrent(t, download_dir, shows_dir, show_resolver)
