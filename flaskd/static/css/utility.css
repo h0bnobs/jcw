@@ -30,7 +30,7 @@ button, input, select { font: inherit; letter-spacing: inherit; }
 }
 .sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
 .brand { color: #fafafa; gap: 10px; }
-.brand .logo { width: 32px; height: 32px; transform-origin: center 80%; }
+.brand .logo { width: 32px; height: 32px; border-radius: 9px; border: 1px solid #ffffff33; transform-origin: center 80%; }
 .brand-name { font-size: 21px; font-weight: 630; letter-spacing: -.055em; }
 .rail-toggle { display: grid; place-items: center; width: 32px; height: 32px; color: var(--muted); background: none; border: none; border-radius: 6px; cursor: pointer; }
 .quick-open {
