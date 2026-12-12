@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="180" viewBox="0 0 840 180" fill="none">
+  <defs>
+    <path id="line" d="M-20 90C160 25 240 176 445 78S665 3 865 98" stroke="white" stroke-width="1.5" stroke-dasharray="1.5 5"/>
+    <g id="band">
+      <use href="#line"/>
+      <use href="#line" transform="translate(0 7) skewY(-.2)"/>
+      <use href="#line" transform="translate(0 14) skewY(-.4)"/>
+      <use href="#line" transform="translate(0 21) skewY(-.6)"/>
+    </g>
+  </defs>
+  <use href="#band" transform="translate(0 -26)" opacity=".08"/>
+  <use href="#band" transform="translate(0 2) skewY(-.8)" opacity=".18"/>
+  <use href="#band" transform="translate(0 30) skewY(-1.6)" opacity=".32"/>
+  <use href="#band" transform="translate(0 58) skewY(-2.4)" opacity=".16"/>
+  <use href="#band" transform="translate(0 86) skewY(-3.2)" opacity=".07"/>
+</svg>

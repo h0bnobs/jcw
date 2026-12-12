@@ -2,14 +2,14 @@
 {% block title %}Active Downloads{% endblock %}
 
 {% block content %}
-<header class="downloads-heading">
+<header class="page-heading downloads-heading">
     <h1 class="page-title">Downloads</h1>
     <p id="connection-status" role="status">Connecting…</p>
 </header>
 <div class="download-summary" hidden>
-    <div>Total speed<strong id="total-speed"></strong></div>
-    <div>Active<strong id="running-count"></strong></div>
-    <div>Time left<strong id="total-eta"></strong></div>
+    <div><span><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Total speed</span><strong id="total-speed"></strong></div>
+    <div><span><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Active</span><strong id="running-count"></strong></div>
+    <div><span><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Time left</span><strong id="total-eta"></strong></div>
 </div>
 <p id="action-error" class="notice notice-danger" role="alert" hidden></p>
 

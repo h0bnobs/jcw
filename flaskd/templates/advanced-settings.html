@@ -2,11 +2,13 @@
 {% block title %}Settings{% endblock %}
 
 {% block content %}
-<h1 class="page-title">Settings</h1>
+<header class="page-heading">
+    <h1 class="page-title">Settings</h1>
+</header>
 
 <div class="settings-list">
 <div class="card">
-    <h2 class="card-title">General</h2>
+    <h2 class="card-title"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6m6 0h6M3 17h2m6 0h10M9 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>General</h2>
     <form method="POST" action="/advanced-settings" id="settings-form">
         <div class="setting-row">
             <div class="setting-info">
@@ -23,7 +25,7 @@
 </div>
 
 <div class="card">
-    <h2 class="card-title">Network interface</h2>
+    <h2 class="card-title"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>Network interface</h2>
     <p class="page-subtitle" style="margin-bottom:12px">Server listening address. Requires a restart.</p>
     <form method="POST" action="/advanced-settings" id="nic-form">
         <input type="hidden" name="vpn_bypass" value="{{ 'on' if vpn_bypass else '' }}">
@@ -37,7 +39,7 @@
 </div>
 
 <div class="card">
-    <h2 class="card-title">Maintenance</h2>
+    <h2 class="card-title"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Maintenance</h2>
     <div class="setting-row">
         <div class="setting-info">
             <div class="setting-label">Fix Jellyfin directory</div>

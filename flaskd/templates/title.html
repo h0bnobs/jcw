@@ -1,17 +1,18 @@
 {% extends "base.html" %}
 {% block title %}{{ item.name }} — Ripley{% endblock %}
 {% block content %}
-<a class="back-link" href="{{ url_for('home', type=kind) }}">← {{ 'Films' if kind == 'movie' else 'TV shows' }}</a>
+<a class="back-link" href="{{ url_for('home', type=kind) }}"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>{{ 'Films' if kind == 'movie' else 'TV shows' }}</a>
 <article class="title-detail">
     {% if item.background %}<img class="backdrop" src="{{ item.background }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
     <div class="poster-art"><span aria-hidden="true">{{ item.name }}</span>{% if item.poster %}<img src="{{ item.poster }}" alt="Poster for {{ item.name }}" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</div>
     <div><p class="eyebrow">{{ 'Film' if kind == 'movie' else 'TV show' }}</p>
     <h1 class="page-title">{{ item.name }}</h1>
-    <p class="page-subtitle">{{ item.year }}{% if item.runtime %} · {{ item.runtime }}{% endif %}{% if item.rating %} <span class="rating">★ {{ item.rating }}/10 IMDb</span>{% endif %}{% if item.genres %}<br>{{ item.genres|join(' · ') }}{% endif %}</p>
+    <p class="page-subtitle">{{ item.year }}{% if item.runtime %} · {{ item.runtime }}{% endif %}{% if item.rating %} <span class="rating">★ {{ item.rating }}/10 IMDb</span>{% endif %}</p>
+    {% if item.genres %}<div class="title-genres">{% for genre in item.genres %}<span>{{ genre }}</span>{% endfor %}</div>{% endif %}
     <p class="title-description">{{ item.description or 'No synopsis available.' }}</p>
     <form action="{{ url_for('search') }}" method="get">
         <input type="hidden" name="query" value="{{ search_query }}">
-        <button class="btn btn-primary">Find downloads</button>
+        <button class="btn btn-primary"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>Find downloads</button>
     </form></div>
 </article>
 {% endblock %}

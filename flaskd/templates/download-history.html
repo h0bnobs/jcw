@@ -2,14 +2,18 @@
 {% block title %}Download History{% endblock %}
 
 {% block content %}
-<h1 class="page-title">History</h1>
-<p class="page-subtitle">Select a file to open it.</p>
+<header class="page-heading">
+    <h1 class="page-title">History</h1>
+    <p class="page-subtitle">Select a file to open it.</p>
+</header>
 
 {% if downloads %}
 <div class="history-list">
 {% for download in downloads %}
 <div class="history-item">
-    <div class="history-poster" data-name="{{ download.path.split('/')[-1] }}" aria-hidden="true">▶</div>
+    <div class="history-poster" data-name="{{ download.path.split('/')[-1] }}" aria-hidden="true">
+        <svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM7 4v16M17 4v16M4 9h3m10 0h3M4 15h3m10 0h3"/></svg>
+    </div>
     <div class="history-info">
         <a class="file-name" href="{{ url_for('open_file', filename=download.path) }}">{{ download.path }}</a>
         <div><time>{{ download.completed.strftime('%d %b %Y, %H:%M') }}</time><span>Requested by {{ download.ip or 'Unknown' }}</span></div>
