@@ -147,7 +147,7 @@ socket.on('update_downloads', function(downloads) {
                 peers +
                 '<span>' + d.progress + '%</span>' +
             '</div>' +
-            '<div class="progress-bar"><div class="progress-fill" style="width:' + d.progress + '%"></div></div>' +
+            '<progress class="transfer-progress" aria-label="Download progress" max="100" value="' + d.progress + '"></progress>' +
             hint +
             '<div class="download-actions">' +
                 toggleBtn +

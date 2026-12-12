@@ -8,6 +8,7 @@
     <p class="page-subtitle">Page {{ page }} · <span id="result-count" role="status">{{ results|length }} results</span></p>
 </div>
 <form action="/search" method="get" class="search-row results-search">
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
     <input class="form-input" name="query" value="{{ query }}" aria-label="Search torrents" required>
     <button class="btn btn-primary" type="submit">Search</button>
 </form>
@@ -87,12 +88,12 @@
     <form action="/search" method="get">
         <input type="hidden" name="query" value="{{ query }}">
         <input type="hidden" name="page" value="{{ page - 1 }}">
-        <button type="submit" class="btn" {% if page <= 1 %}disabled{% endif %}>← Previous</button>
+        <button type="submit" class="btn" {% if page <= 1 %}disabled{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Previous</button>
     </form>
     <form action="/search" method="get">
         <input type="hidden" name="query" value="{{ query }}">
         <input type="hidden" name="page" value="{{ page + 1 }}">
-        <button type="submit" class="btn">Next →</button>
+        <button type="submit" class="btn">Next<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     </form>
 </div>
 
