@@ -25,7 +25,6 @@
     <article class="feature" {% if not loop.first %}hidden{% endif %}>
         <img class="backdrop" src="{{ item.background }}" alt="" referrerpolicy="no-referrer" {% if not loop.first %}loading="lazy"{% endif %} onerror="this.remove()">
         <div class="feature-copy">
-            <div class="eyebrow">Spotlight <span aria-hidden="true">{{ '%02d'|format(loop.index) }} / {{ '%02d'|format(features|length) }}</span></div>
             <h2>{{ item.name }}</h2>
             <div class="feature-meta">
                 {% if item.rating %}<span class="rating">★ {{ item.rating }}</span>{% endif %}
